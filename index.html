@@ -60,6 +60,7 @@
               <span class="text-xs font-medium text-slate-400">직업</span>
               <select id="jobSelect" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none">
                 <option value="striker">스트라이커</option>
+                <option value="blade">블레이드</option>
                 <option value="infighter">인파이터</option>
               </select>
             </label>
@@ -112,6 +113,7 @@
               </select>
             </div>
           </div>
+          <div id="skillShares" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
           <div id="orderCoreSummary" class="text-[11px] text-slate-300 bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 leading-relaxed"></div>
         </section>
 
@@ -545,6 +547,63 @@
           }
         }
       },
+      blade: {
+        name: '블레이드',
+        selfSynergyCrit: 0.0,
+        synergy: [{ v: 5 }, { v: 2, back: true }], // 자체 시너지: 피증 5%, 백·헤드 추가 2%
+        synergySpeed: 12.8,
+        engravings: {
+          burst: {
+            name: '버스트', selfAtk: 24, selfAtkSpeed: 20, selfMoveSpeed: 10, useSpec: true, specCoeffPer100: 12.303, specDefault: 12.303, specInput: true,
+            baseDmg: 0, baseCrit: 0, baseCritDmg: 0, nonDirDefault: 0,
+            note: '블레이드 버스트 기준 · 적주피 +12/+11/+6%, 버스트 피해 +80/+40%, 백어택 시 +10% (곱연산). 시너지 피증 5%(백·헤드 +2%)·공이속 12.8%, 자버프 공증 24%·공속 20%·이속 10% 적용. 오브 압축 추가 +120%는 미반영, 특화 100당 버스트 피해 +12.303% (1735 → 213.46%, 1835 → 225.76%)',
+            passives: [{ v: 12 }, { v: 11 }, { v: 6 }, { v: 80, skill: 'burst' }, { v: 40, skill: 'burst' }, { v: 10, skill: 'burst', back: true }, { v: -25, skill: 'deathslash' }],
+            skills: { burst: ['블레이드 버스트', 100], normal: ['일반 스킬', 0], deathslash: ['데스 슬래쉬', 0], dance: ['블레이드 댄스', 0], blitz: ['블리츠 러시', 0], moon: ['브레이킹 문', 0] },
+            cores: {
+              sun: [
+                { id: 's1', name: '블레이드 버스트', dmg: 5, dmgPerP: 0, skill: { burst: { dmg: 10, dmgPerP: 0.25 } } },
+                { id: 's2', name: '살상연희', dmg: 0, dmgPerP: 0, skill: { normal: { dmg: 3, dmgPerP: 0.3 }, deathslash: { dmg: 55 } } },
+                { id: 's3', name: '블레이드 러시', dmg: 1.5, dmgPerP: 0, skill: { blitz: { dmg: 34, dmgPerP: 0.6 } } }
+              ],
+              moon: [
+                { id: 'm1', name: '버스트 코어', dmg: 5, dmgPerP: 0, skill: { burst: { dmg: 2.5, dmgPerP: 0.25 } } },
+                { id: 'm2', name: '쌍검난무', dmg: 0, dmgPerP: 0, skill: { normal: { dmg: 3, dmgPerP: 0.3 }, dance: { dmg: 15 }, deathslash: { dmg: 15 } } },
+                { id: 'm3', name: '데스 블리츠', dmg: 1.5, dmgPerP: 0, skill: { blitz: { dmg: 20, dmgPerP: 0.6 } } }
+              ],
+              star: [
+                { id: 't1', name: '일격', dmg: 2, dmgPerP: 0, skill: { burst: { dmg: 3.5, dmgPerP: 0.25 }, moon: { dmg: 30 } } },
+                { id: 't2', name: '쾌도난마', dmg: 0, dmgPerP: 0, skill: { normal: { dmgPerP: 0.3 }, dance: { dmg: 90 }, deathslash: { dmg: 20 } } },
+                { id: 't3', name: '얼음과 불의 검', dmg: 1, dmgPerP: 0, skill: { blitz: { dmg: 115, dmgPerP: 0.6 } } }
+              ]
+            }
+          },
+          residual: {
+            name: '잔재된 기운', selfAtk: 50, selfAtkSpeed: 12, selfMoveSpeed: 12,
+            useSpec: true, specCoeffPer100: 0, specDefault: 0, specInput: true, specSkill: 'normal',
+            baseDmg: 0, baseCrit: 0, baseCritDmg: 0, nonDirDefault: 25, chargeDefault: 20,
+            note: '일반 스킬 기준 · 일반 +6%, 적주피 +6/+35/+9%, 버스트 -30% (곱연산), 공증 +50%, 공이속 +12%. 특화 계수 미확인(0), 스킬 비중은 임시값',
+            passives: [{ v: 6, skill: 'normal' }, { v: 6 }, { v: 35 }, { v: 9 }, { v: -30, skill: 'burst' }],
+            skills: { normal: ['일반 스킬', 100], burst: ['블레이드 버스트', 0], twin: ['트윈 쉐도우', 10], turning: ['터닝 슬래쉬', 20], sentence: ['데스 센텐스', 20], fatal: ['페이탈 웨이브', 15], blitz: ['블리츠 러시', 10], void: ['보이드 스트라이크', 10], soul: ['소울 앱소버', 10] },
+            cores: {
+              sun: [
+                { id: 's1', name: '아츠 마스터', dmg: 6.5, dmgPerP: 0.15, skill: { twin: { dmg: 20 }, turning: { dmg: 20 }, sentence: { dmg: 20 } } },
+                { id: 's2', name: '집중의 일격', dmg: 0, dmgPerP: 0, skill: { normal: { dmg: 2, dmgPerP: 0.2 }, charge: { dmg: 28 } } },
+                { id: 's3', name: '일섬', dmg: 1, dmgPerP: 0, skill: { normal: { dmg: 2, dmgPerP: 0.2 }, fatal: { dmg: 40 } } }
+              ],
+              moon: [
+                { id: 'm1', name: '아츠 코어', dmg: 1.5, dmgPerP: 0.15, skill: { normal: { dmg: 6 } } },
+                { id: 'm2', name: '리차지', dmg: 0, dmgPerP: 0, skill: { normal: { dmg: 2, dmgPerP: 0.2 }, charge: { dmg: 11 } } },
+                { id: 'm3', name: '블레이드 웨이브', dmg: 0, dmgPerP: 0, skill: { normal: { dmg: 2, dmgPerP: 0.2 }, fatal: { dmg: 20 } } }
+              ],
+              star: [
+                { id: 't1', name: '기본기', dmg: 1, dmgPerP: 0.15, skill: { sentence: { dmg: 15 }, turning: { dmg: 30 } } },
+                { id: 't2', name: '잠깐의 기다림', dmg: 0, dmgPerP: 0, skill: { normal: { dmgPerP: 0.2 }, blitz: { dmg: 8 }, void: { dmg: 15 }, soul: { dmg: 27 } } },
+                { id: 't3', name: '죽음의 검기', dmg: 0, dmgPerP: 0, skill: { fatal: { dmg: 46, dmgPerP: 0.6 } } }
+              ]
+            }
+          }
+        }
+      },
       infighter: {
         name: '인파이터',
         selfSynergyCrit: 0.0,
@@ -609,7 +668,6 @@
       { id: 'supercharge', name: '슈퍼 차지', defaultChecked: true, desc: '차지 스킬 피해 +21%, 차징 속도 +40%', dynamic: 'charge' },
       { id: 'raid', name: '돌격대장', defaultChecked: false, desc: '이속 증가량의 48% 적주피', dynamic: 'raid' },
       { id: 'stabilized', name: '안정된 상태', defaultChecked: false, desc: '체력 65% 이상 적주피 +17%', dmg: 17 },
-      { id: 'ether', name: '에테르 포식자', defaultChecked: false, desc: '공격력 +16.2% (30중첩)', atk: 16.2 },
       { id: 'mana', name: '마나 효율 증가', defaultChecked: false, desc: '마나 소모 스킬 피해 +17%', dmg: 17 }
     ];
 
@@ -674,7 +732,6 @@
       if (eng.id === 'supercharge') return `차지 스킬 피해 +${(18 + 0.75 * lvl).toFixed(2)}%, 차징 속도 +40%`;
       if (eng.id === 'raid') return `이속 증가량의 ${(40 + 2.0 * lvl).toFixed(0)}% 적주피`;
       if (eng.id === 'stabilized') return `체력 65% 이상 적주피 +${(14 + 0.75 * lvl).toFixed(2)}%`;
-      if (eng.id === 'ether') return `공격력 +${(13.5 + 0.675 * lvl).toFixed(3)}% (30중첩)`;
       if (eng.id === 'mana') return `마나 스킬 피해 +${(13 + 0.75 * lvl).toFixed(2)}%`;
       return eng.desc;
     }
@@ -691,7 +748,6 @@
       if (eng.id === 'supercharge') return { chargeBonus: 18 + 0.75 * lvl + SLOT_UPGRADE_STD[s] };
       if (eng.id === 'raid') return { raidRatio: (40 + 2.0 * lvl + SLOT_UPGRADE_CRIT_RATIO[s]) / 100 };
       if (eng.id === 'stabilized') return { dmg: 14 + 0.75 * lvl + SLOT_UPGRADE_STD[s] };
-      if (eng.id === 'ether') return { atk: 13.5 + 0.675 * lvl };
       if (eng.id === 'mana') return { dmg: 13 + 0.75 * lvl + SLOT_UPGRADE_STD[s] };
       return eng;
     }
@@ -714,7 +770,18 @@
       const engKey = document.getElementById('engravingSelect').value;
       const data = JOB_DATA[jobKey].engravings[engKey];
       document.getElementById('jobSummary').textContent = data.note;
-      document.getElementById('chargeShare').value = engKey === 'deathblow' ? 50 : 0;
+      document.getElementById('chargeShare').value = data.chargeDefault ?? (engKey === 'deathblow' ? 50 : 0);
+
+      const shareBox = document.getElementById('skillShares');
+      const skills = Object.entries(data.skills || {});
+      const field = (id, label, val, max) => `<label class="block text-[11px] text-slate-300">${label}<input id="${id}" type="number" min="0" max="${max}" step="0.001" value="${val}" class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-white" /></label>`;
+      shareBox.classList[skills.length ? 'remove' : 'add']('hidden');
+      shareBox.innerHTML = skills.length
+        ? '<div class="col-span-full text-[11px] text-slate-400">스킬별 딜 비중 (%)</div>' +
+          skills.map(([k, [label, val]]) => field(`share_${k}`, label, val, 100)).join('') +
+          (data.specInput ? field('specCoeff', `특화 100당 ${data.skills[data.specSkill || 'burst'][0]} 피해 (%)`, data.specDefault, 100) : '')
+        : '';
+      document.getElementById('nonDirShare').value = data.nonDirDefault ?? 25;
 
       ['sun', 'moon', 'star'].forEach(slot => {
         const id = slot === 'sun' ? 'orderSunCore' : slot === 'moon' ? 'orderMoonCore' : 'orderStarCore';
@@ -781,6 +848,12 @@
       return { fixedIds, compareIds };
     }
 
+    function skillShare(engData, key) {
+      // 차지 스킬 비중은 슈퍼 차지와 같은 입력값 사용
+      if (key === 'charge') return readNum('chargeShare', 0, 0, 100) / 100;
+      return readNum(`share_${key}`, engData.skills[key][1], 0, 100) / 100;
+    }
+
     function calcOrderCoreStats(engData) {
       const slots = [
         { slot: 'sun', id: document.getElementById('orderSunCore').value, p: Number(document.getElementById('orderSunP').value) },
@@ -793,6 +866,10 @@
         const core = engData.cores[slot].find(c => c.id === id) || engData.cores[slot][0];
         const extraP = Math.max(0, p - 17);
         dmg += (core.dmg || 0) + (core.dmgPerP || 0) * extraP;
+        // 특정 스킬 효과는 해당 스킬의 딜 비중만큼 반영
+        Object.entries(core.skill || {}).forEach(([k, v]) => {
+          dmg += ((v.dmg || 0) + (v.dmgPerP || 0) * extraP) * skillShare(engData, k);
+        });
         crit += (core.crit || 0);
         atkSpeed += (core.atkSpeedBonus || 0);
         moveSpeed += (core.moveSpeedBonus || 0);
@@ -880,7 +957,7 @@
 
       let critDmg = ctx.baseCritDmg + ctx.engData.baseCritDmg + ctx.orderStats.critDmg;
       let dmgPct = ctx.engData.baseDmg + ctx.orderStats.dmg + ctx.chaos.sunDmg + ctx.chaos.moonBossDmg;
-      let atkPct = ctx.chaos.starAtkPct;
+      let atkPct = ctx.chaos.starAtkPct + (ctx.engData.selfAtk || 0);
       let critDmgMultPct = ctx.orderStats.critDmgMult + ctx.chaos.sunCritDmgMult;
       let penaltyMult = 1;
       let engMult = 1; // 각인 피해 증가는 각각 곱연산
@@ -1008,8 +1085,8 @@
       const partyCrit = readNum('synCount', 0, 0, 2) * 9;
       const selfBuffCrit = readNum('extraCritRate', 0) + job.selfSynergyCrit;
       const baseCritDmg = readNum('baseCritDmg', 200, 0);
-      const atkBuff = BASE_SPEED_BUFF;
-      const moveBuff = BASE_SPEED_BUFF + readNum('extraMove', 0, 0) + orderStats.moveSpeed;
+      const atkBuff = BASE_SPEED_BUFF + (job.synergySpeed || 0) + (engData.selfAtkSpeed || 0);
+      const moveBuff = BASE_SPEED_BUFF + (job.synergySpeed || 0) + (engData.selfMoveSpeed || 0) + readNum('extraMove', 0, 0) + orderStats.moveSpeed;
       const backRate = readNum('backRateInput', 75, 0, 100);
       const nonDirShare = readNum('nonDirShare', 25, 0, 100);
       const chargeShare = readNum('chargeShare', 0, 0, 100);
@@ -1021,6 +1098,13 @@
 
       document.getElementById('critPreview').textContent =
         `시작 치적 +${(job.selfSynergyCrit + partyCrit + (selfBuffCrit - job.selfSynergyCrit)).toFixed(1)}% = 본인 시너지 ${job.selfSynergyCrit}% + 파티 시너지 ${partyCrit}% + 추가 치적 ${selfBuffCrit - job.selfSynergyCrit}%`;
+
+      if (engData.passives) {
+        engData.baseMults = [...(job.synergy || []), ...engData.passives].map(p =>
+          p.v * (p.skill ? skillShare(engData, p.skill) : 1) * (p.back ? backRate / 100 : 1));
+      }
+      // 특화는 해당 스킬 피해에만 적용되므로 그 비중만큼 반영
+      if (engData.specInput) engData.specCoeffPer100 = readNum('specCoeff', engData.specDefault, 0) * skillShare(engData, engData.specSkill || 'burst');
 
       const ctx = {
         engData, orderStats, chaos,
@@ -1132,6 +1216,7 @@
         document.getElementById(id).addEventListener('input', calculate);
         document.getElementById(id).addEventListener('change', calculate);
       });
+      document.getElementById('skillShares').addEventListener('input', calculate);
       document.getElementById('engravingPool').addEventListener('change', (e) => {
         const lvlSel = e.target.closest('select[data-eng-level]');
         if (lvlSel) {
