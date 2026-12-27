@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>로스트아크 최적 특성비 · 각인 조합 계산기 1.0.1</title>
+  <title>로스트아크 최적 특성비 · 각인 조합 계산기</title>
   <meta name="claude:search" content="로스트아크 최적 특성비와 각인 조합을 비교하는 계산기입니다. 직업, 코어, 전투 특성, 각인을 고르면 기대 배율 순위를 보여줍니다. 어두운 화면의 게임 딜 시뮬레이터입니다." />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,9 +19,15 @@
     input[type="number"]::-webkit-outer-spin-button {
       opacity: 1;
     }
+      body { padding-bottom: 7rem; }
+    body.stale :is(#bestTitle, #bestScore, #bestNodes, #bestRawStats, #bestPet, #bestCritDetail, #bestCritDmgDetail, #bestSpeedDetail, #bestChaos, #resultCount, #resultBody) { opacity: 0.35; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200">
+  <div class="fixed right-4 bottom-4 z-50 flex flex-col items-end gap-2" style="padding-bottom: env(safe-area-inset-bottom, 0px)">
+    <div id="calcStatus" role="status" class="rounded-lg bg-slate-900/95 border border-slate-700 px-3 py-1.5 text-xs text-amber-200">계산하기를 눌러 주세요</div>
+    <button type="button" id="btnCalculate" class="rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 disabled:cursor-wait px-6 py-3 text-sm font-bold text-slate-950 shadow-lg">계산하기</button>
+  </div>
   <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
     <!-- 헤더 -->
     <header class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800 pb-5">
@@ -1044,6 +1050,35 @@
       document.getElementById('resultBody').innerHTML = '';
     }
 
+    let runRequested = false; // 계산하기 버튼을 눌렀을 때만 전체 조합을 계산
+    let hasResult = false;
+
+    function setStatus(text, stale) {
+      document.getElementById('calcStatus').textContent = text;
+      document.body.classList[stale ? 'add' : 'remove']('stale');
+    }
+
+    function runCalculation() {
+      const btn = document.getElementById('btnCalculate');
+      btn.disabled = true;
+      btn.textContent = '계산 중…';
+      setStatus('계산 중이에요. 잠시만 기다려 주세요', true);
+      // 화면에 '계산 중'이 먼저 그려진 뒤 계산 시작
+      setTimeout(() => {
+        runRequested = true;
+        try {
+          calculate();
+        } catch (err) {
+          setStatus('계산 중 오류가 났어요', true);
+          throw err;
+        } finally {
+          runRequested = false;
+          btn.disabled = false;
+          btn.textContent = '계산하기';
+        }
+      }, 50);
+    }
+
     function calculate() {
       const jobKey = document.getElementById('jobSelect').value;
       const engKey = document.getElementById('engravingSelect').value;
@@ -1077,6 +1112,8 @@
         statAlert.textContent = `특성 합계(${sumP}P)가 32P를 초과했습니다. 값을 줄여 주세요.`;
         statAlert.classList.remove('hidden');
         clearResults();
+        hasResult = false;
+        setStatus('특성 합계를 확인해 주세요', false);
         return;
       }
       statAlert.classList.add('hidden');
@@ -1118,6 +1155,11 @@
       const pool = compareIds.map(byId);
       const slots = Math.min(MAX_ENGRAVINGS - fixed.length, pool.length);
       const combos = getCombinations(pool, slots).map(c => [...fixed, ...c]);
+
+      if (!runRequested) {
+        setStatus(hasResult ? '설정이 바뀌었어요. 다시 계산해 주세요' : '계산하기를 눌러 주세요', true);
+        return;
+      }
 
       const statSplits = generateStatSplits(minCritP, minSpecP, minSwiftP, minDexP, autoOpt);
       const petKeys = petTarget === 'auto'
@@ -1191,9 +1233,12 @@
         `;
         tbody.appendChild(tr);
       });
+      hasResult = results.length > 0;
+      setStatus('계산 완료', false);
     }
 
     function bindEvents() {
+      document.getElementById('btnCalculate').addEventListener('click', runCalculation);
       document.getElementById('jobSelect').addEventListener('change', () => {
         populateEngravingSelect();
         calculate();
