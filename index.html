@@ -2,490 +2,377 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>로스트아크 최적 특성비 · 각인 조합 계산기</title>
-  <meta name="claude:search" content="로스트아크 최적 특성비와 각인 조합을 비교하는 계산기입니다. 직업, 코어, 전투 특성, 각인을 고르면 기대 배율 순위를 보여줍니다. 어두운 화면의 게임 딜 시뮬레이터입니다." />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>로스트아크 최적 특성비 · 각인 조합 계산기 (v2)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    :root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); background: #020617; color-scheme: dark; }
-    html { scroll-padding-top: env(safe-area-inset-top, 0px); }
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
-    }
+    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+    * { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+    body { background: #020617; color: #f8fafc; }
     input[type="number"]::-webkit-inner-spin-button,
-    input[type="number"]::-webkit-outer-spin-button {
-      opacity: 1;
-    }
-      body { padding-bottom: 7rem; }
-    body.stale :is(#bestTitle, #bestScore, #bestNodes, #bestRawStats, #bestPet, #bestCritDetail, #bestCritDmgDetail, #bestSpeedDetail, #bestChaos, #resultCount, #resultBody) { opacity: 0.35; }
+    input[type="number"]::-webkit-outer-spin-button { opacity: 0.4; }
+    .glass { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(12px); }
+    .badge-slot { background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(234, 88, 12, 0.18)); border: 1px solid rgba(245, 158, 11, 0.35); }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200">
-  <div class="fixed right-4 bottom-4 z-50 flex flex-col items-end gap-2" style="padding-bottom: env(safe-area-inset-bottom, 0px)">
-    <div id="calcStatus" role="status" class="rounded-lg bg-slate-900/95 border border-slate-700 px-3 py-1.5 text-xs text-amber-200">계산하기를 눌러 주세요</div>
-    <button type="button" id="btnCalculate" class="rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 disabled:cursor-wait px-6 py-3 text-sm font-bold text-slate-950 shadow-lg">계산하기</button>
-  </div>
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+<body class="min-h-screen antialiased selection:bg-amber-500/30 selection:text-amber-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
     <!-- 헤더 -->
-    <header class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-800 pb-5">
+    <header class="glass rounded-2xl border border-slate-800 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-xl">
       <div>
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold mb-2">
-          <span>ARK GRID</span>
-          <span class="w-1 h-1 rounded-full bg-amber-400"></span>
-          <span>최적 특성비 · 각인 시뮬레이터</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">시즌3 아크그리드 반영</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30">질서 코어 고대/유물</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">확장형 직업 구조 · v2</span>
         </div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-          로스트아크 최적 특성비 · 각인 조합 계산기
-        </h1>
-        <p class="text-sm text-slate-400 mt-1">
-          질서/혼돈 코어(고대·유물), 기본 특성(치76/특75/신77/기71), 펫 효과(+160 고정), 기량(100당 적주피 +2.86%)을 반영해 기대 딜량을 비교합니다.
-        </p>
+        <h1 class="mt-2 text-xl sm:text-2xl font-bold tracking-tight text-white">로스트아크 최적 특성비 · 각인 조합 계산기</h1>
+        <p class="mt-1 text-xs sm:text-sm text-slate-400">전투 특성 32P(최소 하한선 기반) + 펫 +160 + 각인 5칸 슬롯 강화 자동 최적 배치</p>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <button id="btnResetDefaults" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
-          기본값 초기화
+      <div class="flex items-center gap-2.5">
+        <button id="calcBtn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer">
+          최적 조합 계산하기
         </button>
       </div>
     </header>
 
-    <!-- 메인 레이아웃 -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- 왼쪽: 설정 패널 -->
-      <div class="lg:col-span-5 space-y-5">
-        <!-- 1. 직업 및 직각 선택 -->
-        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-          <h2 class="text-base font-bold text-white flex items-center gap-2">
-            <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center text-xs font-extrabold">1</span>
-            직업 · 직업 각인
+      <!-- 왼쪽 입력 패널 -->
+      <aside class="lg:col-span-5 space-y-5">
+        <!-- 1. 직업 / 직각 선택 -->
+        <section class="glass rounded-2xl border border-slate-800 p-5 space-y-4">
+          <h2 class="text-sm font-bold text-amber-400 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-300 flex items-center justify-center text-xs">1</span>
+            직업 및 깨달음(직각)
           </h2>
           <div class="grid grid-cols-2 gap-3">
             <label class="block">
-              <span class="text-xs font-medium text-slate-400">직업</span>
-              <select id="jobSelect" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none">
-                <option value="striker">스트라이커</option>
-                <option value="blade">블레이드</option>
-                <option value="infighter">인파이터</option>
-              </select>
+              <span class="text-xs font-medium text-slate-400">직업 (자동 로드)</span>
+              <select id="jobSelect" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none"></select>
             </label>
             <label class="block">
-              <span class="text-xs font-medium text-slate-400">직업 각인 (깨달음)</span>
-              <select id="engravingSelect" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none"></select>
+              <span class="text-xs font-medium text-slate-400">직업 각인</span>
+              <select id="engSelect" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white focus:border-amber-500 focus:outline-none"></select>
             </label>
           </div>
-          <div id="jobSummary" class="text-xs text-slate-300 bg-slate-950/70 border border-slate-800 rounded-xl p-3 leading-relaxed"></div>
+          <div id="engNote" class="text-[11px] leading-relaxed text-slate-300 bg-slate-950/70 border border-slate-800 rounded-xl p-3"></div>
         </section>
 
-        <!-- 2. 질서 코어 -->
-        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-white flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-sky-500/20 text-sky-300 flex items-center justify-center text-xs font-extrabold">2</span>
-              질서 코어 (해 / 달 / 별)
-            </h2>
-            <span class="text-[11px] text-slate-400">17~20P 선택</span>
-          </div>
-          <div class="space-y-3">
+        <!-- 2. 질서 코어 (해 / 달 / 별 · 고대 / 유물) -->
+        <section class="glass rounded-2xl border border-slate-800 p-5 space-y-4">
+          <h2 class="text-sm font-bold text-amber-400 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-300 flex items-center justify-center text-xs">2</span>
+            아크그리드 · 질서 코어 (고대/유물 · 17P~20P)
+          </h2>
+          <div class="space-y-3 text-xs">
             <div class="grid grid-cols-12 gap-2 items-center">
-              <span class="col-span-2 text-xs font-semibold text-amber-300">해</span>
-              <select id="orderSunCore" class="col-span-7 rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white focus:border-sky-500 focus:outline-none"></select>
-              <select id="orderSunP" class="col-span-3 rounded-xl bg-slate-950 border border-slate-700 px-2 py-2 text-xs text-white focus:border-sky-500 focus:outline-none">
-                <option value="17">17P</option>
-                <option value="18">18P</option>
-                <option value="19">19P</option>
-                <option value="20">20P</option>
+              <span class="col-span-1 font-semibold text-rose-400">해</span>
+              <select id="sunCore" class="col-span-6 rounded-lg bg-slate-950 border border-slate-700 px-2 py-2 text-white"></select>
+              <select id="sunGrade" class="col-span-3 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-2 text-amber-300">
+                <option value="ancient" selected>고대</option>
+                <option value="relic">유물</option>
               </select>
+              <input id="sunPts" type="number" min="17" max="20" value="17" class="col-span-2 rounded-lg bg-slate-950 border border-slate-700 px-1 py-2 text-center text-white" />
             </div>
             <div class="grid grid-cols-12 gap-2 items-center">
-              <span class="col-span-2 text-xs font-semibold text-indigo-300">달</span>
-              <select id="orderMoonCore" class="col-span-7 rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white focus:border-sky-500 focus:outline-none"></select>
-              <select id="orderMoonP" class="col-span-3 rounded-xl bg-slate-950 border border-slate-700 px-2 py-2 text-xs text-white focus:border-sky-500 focus:outline-none">
-                <option value="17">17P</option>
-                <option value="18">18P</option>
-                <option value="19">19P</option>
-                <option value="20">20P</option>
+              <span class="col-span-1 font-semibold text-sky-400">달</span>
+              <select id="moonCore" class="col-span-6 rounded-lg bg-slate-950 border border-slate-700 px-2 py-2 text-white"></select>
+              <select id="moonGrade" class="col-span-3 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-2 text-amber-300">
+                <option value="ancient" selected>고대</option>
+                <option value="relic">유물</option>
               </select>
+              <input id="moonPts" type="number" min="17" max="20" value="17" class="col-span-2 rounded-lg bg-slate-950 border border-slate-700 px-1 py-2 text-center text-white" />
             </div>
             <div class="grid grid-cols-12 gap-2 items-center">
-              <span class="col-span-2 text-xs font-semibold text-emerald-300">별</span>
-              <select id="orderStarCore" class="col-span-7 rounded-xl bg-slate-950 border border-slate-700 px-2.5 py-2 text-xs text-white focus:border-sky-500 focus:outline-none"></select>
-              <select id="orderStarP" class="col-span-3 rounded-xl bg-slate-950 border border-slate-700 px-2 py-2 text-xs text-white focus:border-sky-500 focus:outline-none">
-                <option value="17">17P</option>
-                <option value="18">18P</option>
-                <option value="19">19P</option>
-                <option value="20">20P</option>
+              <span class="col-span-1 font-semibold text-amber-300">별</span>
+              <select id="starCore" class="col-span-6 rounded-lg bg-slate-950 border border-slate-700 px-2 py-2 text-white"></select>
+              <select id="starGrade" class="col-span-3 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-2 text-amber-300">
+                <option value="ancient" selected>고대</option>
+                <option value="relic">유물</option>
               </select>
+              <input id="starPts" type="number" min="17" max="20" value="17" class="col-span-2 rounded-lg bg-slate-950 border border-slate-700 px-1 py-2 text-center text-white" />
             </div>
           </div>
-          <div id="skillShares" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
-          <div id="orderCoreSummary" class="text-[11px] text-slate-300 bg-slate-950/70 border border-slate-800 rounded-xl p-2.5 leading-relaxed"></div>
+          <div id="coreNote" class="text-[11px] text-slate-400 leading-relaxed"></div>
         </section>
 
-        <!-- 3. 혼돈 코어 (전직업 공통 · 고대/유물) -->
-        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+        <!-- 2-1. 혼돈 코어 (전직업 공통 · 고대/유물) -->
+        <section class="glass rounded-2xl border border-slate-800 p-5 space-y-4">
           <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-white flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-purple-500/20 text-purple-300 flex items-center justify-center text-xs font-extrabold">3</span>
-              혼돈 코어 (전직업 공통)
+            <h2 class="text-sm font-bold text-purple-400 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md bg-purple-500/20 text-purple-300 flex items-center justify-center text-xs">+</span>
+              혼돈 코어 (전직업 공통 · 고대/유물)
             </h2>
-            <span class="text-[11px] text-slate-400">고대 / 유물 · 17~20P</span>
+            <span class="text-[11px] text-slate-400">17P~20P</span>
           </div>
-          <div class="space-y-3">
-            <!-- 해: 현란한 공격 -->
+          <div class="space-y-3 text-xs">
             <div class="grid grid-cols-12 gap-2 items-center">
-              <div class="col-span-5">
-                <div class="text-xs font-semibold text-amber-300">해 : 현란한 공격</div>
+              <div class="col-span-6">
+                <div class="font-semibold text-rose-400">해 : 현란한 공격</div>
                 <div class="text-[10px] text-slate-400">적주피 + 치명타 적주피</div>
               </div>
-              <select id="chaosSunGrade" class="col-span-4 rounded-xl bg-slate-950 border border-slate-700 px-2 py-2 text-xs text-white focus:border-purple-500 focus:outline-none">
-                <option value="ancient">고대</option>
+              <select id="chaosSunGrade" class="col-span-3 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-2 text-purple-300">
+                <option value="ancient" selected>고대</option>
                 <option value="relic">유물</option>
               </select>
-              <select id="chaosSunP" class="col-span-3 rounded-xl bg-slate-950 border border-slate-700 px-2 py-2 text-xs text-white focus:border-purple-500 focus:outline-none">
-                <option value="17">17P</option>
-                <option value="18">18P</option>
-                <option value="19">19P</option>
-                <option value="20">20P</option>
-              </select>
+              <input id="chaosSunPts" type="number" min="17" max="20" value="17" class="col-span-3 rounded-lg bg-slate-950 border border-slate-700 px-1 py-2 text-center text-white" />
             </div>
-            <!-- 달: 불타는 일격 -->
             <div class="grid grid-cols-12 gap-2 items-center">
-              <div class="col-span-5">
-                <div class="text-xs font-semibold text-indigo-300">달 : 불타는 일격</div>
+              <div class="col-span-6">
+                <div class="font-semibold text-sky-400">달 : 불타는 일격</div>
                 <div class="text-[10px] text-slate-400">보스 적주피 (화상 제외)</div>
               </div>
-              <select id="chaosMoonGrade" class="col-span-4 rounded-xl bg-slate-950 border border-slate-700 px-2 py-2 text-xs text-white focus:border-purple-500 focus:outline-none">
-                <option value="ancient">고대</option>
+              <select id="chaosMoonGrade" class="col-span-3 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-2 text-purple-300">
+                <option value="ancient" selected>고대</option>
                 <option value="relic">유물</option>
               </select>
-              <select id="chaosMoonP" class="col-span-3 rounded-xl bg-slate-950 border border-slate-700 px-2 py-2 text-xs text-white focus:border-purple-500 focus:outline-none">
-                <option value="17">17P</option>
-                <option value="18">18P</option>
-                <option value="19">19P</option>
-                <option value="20">20P</option>
-              </select>
+              <input id="chaosMoonPts" type="number" min="17" max="20" value="17" class="col-span-3 rounded-lg bg-slate-950 border border-slate-700 px-1 py-2 text-center text-white" />
             </div>
-            <!-- 별: 공격 -->
             <div class="grid grid-cols-12 gap-2 items-center">
-              <div class="col-span-5">
-                <div class="text-xs font-semibold text-emerald-300">별 : 공격</div>
+              <div class="col-span-6">
+                <div class="font-semibold text-amber-300">별 : 공격</div>
                 <div class="text-[10px] text-slate-400">공격력 % (고정공 제외)</div>
               </div>
-              <select id="chaosStarGrade" class="col-span-4 rounded-xl bg-slate-950 border border-slate-700 px-2 py-2 text-xs text-white focus:border-purple-500 focus:outline-none">
-                <option value="ancient">고대</option>
+              <select id="chaosStarGrade" class="col-span-3 rounded-lg bg-slate-950 border border-slate-700 px-1.5 py-2 text-purple-300">
+                <option value="ancient" selected>고대</option>
                 <option value="relic">유물</option>
               </select>
-              <select id="chaosStarP" class="col-span-3 rounded-xl bg-slate-950 border border-slate-700 px-2 py-2 text-xs text-white focus:border-purple-500 focus:outline-none">
-                <option value="17">17P</option>
-                <option value="18">18P</option>
-                <option value="19">19P</option>
-                <option value="20">20P</option>
-              </select>
+              <input id="chaosStarPts" type="number" min="17" max="20" value="17" class="col-span-3 rounded-lg bg-slate-950 border border-slate-700 px-1 py-2 text-center text-white" />
             </div>
           </div>
-          <div id="chaosCoreSummary" class="text-[11px] text-slate-300 bg-slate-950/70 border border-slate-800 rounded-xl p-2.5"></div>
+          <div id="chaosCoreNote" class="text-[11px] text-slate-400 leading-relaxed"></div>
         </section>
 
-        <!-- 4. 전투 특성 (통합 입력) & 펫 효과 -->
-        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-base font-bold text-white flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs font-extrabold">4</span>
-              전투 특성 · 펫 효과
+        <!-- 3. 전투 특성 (최소 하한선) & 펫 +160 -->
+        <section class="glass rounded-2xl border border-slate-800 p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-amber-400 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-300 flex items-center justify-center text-xs">3</span>
+              전투 특성 최소치 · 펫(+160)
             </h2>
-            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
-              <input id="autoOptimizeStats" type="checkbox" checked class="w-4 h-4 rounded accent-emerald-500" />
-              <span>32P 자동 탐색</span>
+            <select id="petStat" class="rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1 text-xs text-amber-300">
+              <option value="auto">펫: 자동 최적화</option>
+              <option value="crit">펫: 치명 +160</option>
+              <option value="spec">펫: 특화 +160</option>
+              <option value="swift">펫: 신속 +160</option>
+              <option value="prof">펫: 기량 +160</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-4 gap-2.5 text-xs">
+            <label class="block">
+              <span class="text-slate-400">치명(최소)</span>
+              <input id="minCrit" type="number" min="0" max="16" value="0" class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-2 text-center text-white" />
+            </label>
+            <label class="block">
+              <span class="text-slate-400">특화(최소)</span>
+              <input id="minSpec" type="number" min="0" max="16" value="0" class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-2 text-center text-white" />
+            </label>
+            <label class="block">
+              <span class="text-slate-400">신속(최소)</span>
+              <input id="minSwift" type="number" min="0" max="16" value="0" class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-2 text-center text-white" />
+            </label>
+            <label class="block">
+              <span class="text-slate-400">기량(최소)</span>
+              <input id="minProf" type="number" min="0" max="16" value="0" class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-2 text-center text-white" />
             </label>
           </div>
-          <p class="text-[11px] text-slate-400">
-            입력한 값을 <strong class="text-slate-200">최소 하한선</strong>으로 삼고, 32P 자동 탐색 시 부족한 포인트를 최적 분배합니다. (각 최대 16P · 기본값 치76/특75/신77/기71)
-          </p>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <label class="block">
-              <span class="text-xs font-medium text-amber-300">치명 (P)</span>
-              <input id="statCritP" type="number" min="0" max="16" value="0" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none" />
-            </label>
-            <label class="block">
-              <span class="text-xs font-medium text-sky-300">특화 (P)</span>
-              <input id="statSpecP" type="number" min="0" max="16" value="0" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none" />
-            </label>
-            <label class="block">
-              <span class="text-xs font-medium text-teal-300">신속 (P)</span>
-              <input id="statSwiftP" type="number" min="0" max="16" value="0" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none" />
-            </label>
-            <label class="block">
-              <span class="text-xs font-medium text-violet-300">기량 (P)</span>
-              <input id="statDexP" type="number" min="0" max="16" value="0" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none" />
-            </label>
-          </div>
-          <div id="statAlert" class="hidden text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2"></div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <label class="block">
-              <span class="text-xs font-medium text-slate-400">펫 효과 적용 스탯 (+160 고정)</span>
-              <select id="petBonusTarget" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none">
-                <option value="auto">자동 (가장 유리한 스탯)</option>
-                <option value="crit">치명 +160</option>
-                <option value="spec">특화 +160</option>
-                <option value="swift">신속 +160</option>
-                <option value="dex">기량 +160</option>
-              </select>
-            </label>
-            <div class="rounded-xl bg-slate-950/70 border border-slate-800 px-3 py-2 flex flex-col justify-center">
-              <span class="text-[11px] text-slate-400">기량 환산 (고정)</span>
-              <span class="text-xs font-semibold text-violet-300">100당 적주피 +2.86% 곱연산</span>
-            </div>
-          </div>
+          <p class="text-[11px] text-slate-500">※ 각 스탯은 노드 단위(1노드=100, 최대 16P, 총합 32P)로 탐색하며 기량은 1노드당 적주피 +2.86% 곱연산됩니다.</p>
         </section>
 
-        <!-- 5. 전투 환경 -->
-        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-          <h2 class="text-base font-bold text-white flex items-center gap-2">
-            <span class="w-6 h-6 rounded-lg bg-rose-500/20 text-rose-300 flex items-center justify-center text-xs font-extrabold">5</span>
-            전투 환경
+        <!-- 4. 전투 환경 -->
+        <section class="glass rounded-2xl border border-slate-800 p-5 space-y-4">
+          <h2 class="text-sm font-bold text-amber-400 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-300 flex items-center justify-center text-xs">4</span>
+            전투 환경 & 외부 버프
           </h2>
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-3 gap-2.5 text-xs">
             <label class="block">
-              <span class="text-xs font-medium text-slate-400">파티원 치적 시너지 (본인 제외)</span>
-              <select id="synCount" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-rose-500 focus:outline-none">
-                <option value="0" selected>0명</option>
-                <option value="1">1명 (+9%)</option>
-                <option value="2">2명 (+18%)</option>
-              </select>
+              <span class="text-slate-400">파티 치적(%)</span>
+              <input id="partyCrit" type="number" step="0.5" value="10" class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-2 text-center text-white" />
             </label>
             <label class="block">
-              <span class="text-xs font-medium text-slate-400">추가 치적 (%)</span>
-              <input id="extraCritRate" type="number" step="0.1" value="0" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-rose-500 focus:outline-none" />
+              <span class="text-slate-400">자체/엘릭서 치적(%)</span>
+              <input id="selfBuffCrit" type="number" step="0.5" value="0" class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-2 text-center text-white" />
             </label>
             <label class="block">
-              <span class="text-xs font-medium text-slate-400">기본 치명타 피해 (%)</span>
-              <input id="baseCritDmg" type="number" step="1" value="200" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-rose-500 focus:outline-none" />
-            </label>
-            <label class="block col-span-2">
-              <span class="text-xs font-medium text-slate-400">추가 이속 (%) · 있을 때만 입력 (기본 외부 버프 공이속 +14% 자동 적용)</span>
-              <input id="extraMove" type="number" min="0" step="0.1" value="0" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-rose-500 focus:outline-none" />
+              <span class="text-slate-400">기본 치피(%)</span>
+              <input id="baseCritDmg" type="number" step="1" value="200" class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-2 text-center text-white" />
             </label>
             <label class="block">
-              <span class="text-xs font-medium text-slate-400">백어택 적중률 (%)</span>
-              <input id="backRateInput" type="number" min="0" max="100" value="75" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-rose-500 focus:outline-none" />
+              <span class="text-slate-400">백어택 적중률(%)</span>
+              <input id="backRateInput" type="number" min="0" max="100" value="75" class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-2 text-center text-white" />
             </label>
             <label class="block">
-              <span class="text-xs font-medium text-slate-400">타대: 비방향 스킬 딜 비중 (%)</span>
-              <input id="nonDirShare" type="number" min="0" max="100" value="25" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-rose-500 focus:outline-none" />
+              <span class="text-slate-400">추가 이속(%)</span>
+              <input id="extraMove" type="number" step="0.5" value="0" class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-2 text-center text-white" />
             </label>
             <label class="block">
-              <span class="text-xs font-medium text-slate-400">슈차: 차지 스킬 딜 비중 (%)</span>
-              <input id="chargeShare" type="number" min="0" max="100" value="50" class="mt-1 w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:border-rose-500 focus:outline-none" />
+              <span class="text-slate-400">타대 비중(%)</span>
+              <input id="nonDirShare" type="number" min="0" max="100" value="0" class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-2 text-center text-white" />
             </label>
-            <div id="critPreview" class="col-span-2 text-xs text-amber-300">시작 치적: -</div>
-            <div id="swiftSpeedPreview" class="col-span-2 text-xs text-teal-300">공속 / 이속: -</div>
           </div>
+          <p class="text-[11px] text-slate-500">※ 서포터 갈망(공/이속 +14%)은 기본 반영되어 있습니다.</p>
         </section>
-      </div>
 
-      <!-- 오른쪽: 각인 선택 & 결과 -->
-      <div class="lg:col-span-7 space-y-5">
-        <!-- 각인 선택 패널 -->
-        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <h2 class="text-base font-bold text-white flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-300 flex items-center justify-center text-xs font-extrabold">6</span>
-              각인 선택 (고정 + 비교 총 5각인 · 유각 0~4단계)
-            </h2>
-            <span class="text-[11px] text-slate-400">비교 후보는 개수 제한 없음</span>
+        <!-- 5. 각인 슬롯 강화 (0~7단계) & 유각 단계 -->
+        <section class="glass rounded-2xl border border-slate-800 p-5 space-y-4">
+          <h2 class="text-sm font-bold text-amber-400 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-300 flex items-center justify-center text-xs">5</span>
+            각인 슬롯 강화 (5칸, 0~7단계)
+          </h2>
+          <div class="grid grid-cols-5 gap-2 text-xs">
+            <input id="slot0" type="number" min="0" max="7" value="7" class="rounded-lg bg-slate-950 border border-slate-700 py-2 text-center text-amber-300 font-bold" />
+            <input id="slot1" type="number" min="0" max="7" value="7" class="rounded-lg bg-slate-950 border border-slate-700 py-2 text-center text-amber-300 font-bold" />
+            <input id="slot2" type="number" min="0" max="7" value="0" class="rounded-lg bg-slate-950 border border-slate-700 py-2 text-center text-white" />
+            <input id="slot3" type="number" min="0" max="7" value="0" class="rounded-lg bg-slate-950 border border-slate-700 py-2 text-center text-white" />
+            <input id="slot4" type="number" min="0" max="7" value="0" class="rounded-lg bg-slate-950 border border-slate-700 py-2 text-center text-white" />
           </div>
-          <!-- 각인 슬롯 강화 (5칸 · 0~7단계) -->
-          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3 space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-purple-300">각인 슬롯 강화 (5칸 · 0~7단계)</span>
-              <span class="text-[11px] text-slate-400">조합 내 최적 자리에 자동 배치</span>
-            </div>
-            <div class="grid grid-cols-5 gap-2">
-              <select id="slotEnh0" class="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-xs text-purple-200 focus:border-purple-500 focus:outline-none"></select>
-              <select id="slotEnh1" class="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-xs text-purple-200 focus:border-purple-500 focus:outline-none"></select>
-              <select id="slotEnh2" class="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-xs text-purple-200 focus:border-purple-500 focus:outline-none"></select>
-              <select id="slotEnh3" class="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-xs text-purple-200 focus:border-purple-500 focus:outline-none"></select>
-              <select id="slotEnh4" class="rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-xs text-purple-200 focus:border-purple-500 focus:outline-none"></select>
-            </div>
-          </div>
-          <div id="engravingPool" class="space-y-4">
-            <div class="space-y-2">
+          <p class="text-[11px] text-slate-500">※ 조합별로 위 5개의 슬롯 강화 단계를 가장 딜이 높게 나오도록 자동 배치합니다.</p>
+          <div class="pt-3 border-t border-slate-800 space-y-3 text-xs">
+            <div class="space-y-1.5">
               <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold text-amber-300">고정 각인 (원한 필수)</h3>
+                <span class="font-bold text-amber-300">고정 각인 (원한 필수)</span>
                 <span id="fixedCount" class="text-[11px] text-slate-400"></span>
               </div>
-              <div id="fixedPanel" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+              <div id="fixedEngPanel" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
             </div>
-            <div class="space-y-2 border-t border-slate-800 pt-3">
+            <div class="space-y-1.5 pt-2 border-t border-slate-800/80">
               <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold text-sky-300">비교 각인</h3>
+                <span class="font-bold text-sky-300">비교 각인 (후보)</span>
                 <span id="compareCount" class="text-[11px] text-slate-400"></span>
               </div>
-              <div id="comparePanel" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+              <div id="compareEngPanel" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
             </div>
           </div>
         </section>
+      </aside>
 
-        <!-- 1위 최적 조합 요약 카드 -->
-        <section id="bestCard" class="bg-gradient-to-br from-amber-500/15 via-slate-900 to-slate-900 border border-amber-500/40 rounded-2xl p-5 shadow-2xl space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-bold text-amber-300 tracking-wide uppercase">최적 1위 세팅</div>
-              <h3 id="bestTitle" class="text-xl font-extrabold text-white mt-0.5">계산 중...</h3>
-            </div>
-            <div class="text-left sm:text-right">
-              <div class="text-xs text-slate-400">예상 기대 배율</div>
-              <div id="bestScore" class="text-2xl font-extrabold text-amber-300">-</div>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-              <div class="text-slate-400 mb-1">최적 특성비 (노드)</div>
-              <div id="bestNodes" class="font-bold text-white text-sm">-</div>
-              <div id="bestRawStats" class="text-[11px] text-emerald-300 mt-1">-</div>
-            </div>
-            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-              <div class="text-slate-400 mb-1">펫 효과 · 치명타 · 최종 치피</div>
-              <div id="bestPet" class="font-semibold text-amber-200">-</div>
-              <div id="bestCritDetail" class="text-[11px] text-slate-300 mt-1">-</div>
-              <div id="bestCritDmgDetail" class="text-[11px] text-rose-300 mt-1">-</div>
-              <div id="bestSpeedDetail" class="text-[11px] text-teal-300 mt-1">-</div>
-            </div>
-            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
-              <div class="text-slate-400 mb-1">혼돈 코어 반영</div>
-              <div id="bestChaos" class="text-[11px] text-purple-200 leading-relaxed">-</div>
-            </div>
+      <!-- 오른쪽 결과 패널 -->
+      <main class="lg:col-span-7 space-y-5">
+        <!-- 1위 요약 카드 -->
+        <section id="bestCard" class="glass rounded-2xl border border-amber-500/40 p-5 sm:p-6 shadow-2xl shadow-amber-500/5">
+          <div class="text-center py-8 text-slate-400 text-sm">
+            왼쪽 설정을 확인한 뒤 <strong class="text-amber-400">최적 조합 계산하기</strong> 버튼을 눌러주세요.
           </div>
         </section>
 
-        <!-- 조합별 순위 테이블 -->
-        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-white">조합별 기대 배율 순위 (상위 20개)</h2>
-            <span id="resultCount" class="text-xs text-slate-400"></span>
+        <!-- 상위 조합 순위 테이블 -->
+        <section class="glass rounded-2xl border border-slate-800 overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+            <h2 class="text-sm font-bold text-white">상위 15개 최적 조합 순위</h2>
+            <span id="comboCount" class="text-xs text-slate-400"></span>
           </div>
-          <div class="overflow-x-auto rounded-xl border border-slate-800">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="bg-slate-950 text-slate-400 border-b border-slate-800">
-                  <th class="py-3 px-3 font-semibold w-12 text-center">순위</th>
-                  <th class="py-3 px-3 font-semibold">각인 조합</th>
-                  <th class="py-3 px-3 font-semibold">최적 특성비 / 환산 수치</th>
-                  <th class="py-3 px-3 font-semibold text-right">기대 치적</th>
-                  <th class="py-3 px-3 font-semibold text-right">최종 치피</th>
-                  <th class="py-3 px-3 font-semibold text-right">기대 배율</th>
-                  <th class="py-3 px-3 font-semibold text-right">1위 대비</th>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-950/70 text-slate-400 uppercase tracking-wider">
+                <tr>
+                  <th class="px-4 py-3 text-center w-12">순위</th>
+                  <th class="px-4 py-3">각인 조합 (유각+슬롯)</th>
+                  <th class="px-4 py-3 text-center">최적 특성 (치/특/신/기)</th>
+                  <th class="px-4 py-3 text-right">치적 (변환)</th>
+                  <th class="px-4 py-3 text-right">기대값</th>
+                  <th class="px-4 py-3 text-right">차이</th>
                 </tr>
               </thead>
-              <tbody id="resultBody" class="divide-y divide-slate-800/70"></tbody>
+              <tbody id="resultBody" class="divide-y divide-slate-800/80"></tbody>
             </table>
           </div>
         </section>
-      </div>
+      </main>
     </div>
   </div>
 
   <script>
-    // 스탯 기본값 (사용자 확정 수치)
-    const BASE_STATS = {
-      crit: 76,
-      spec: 75,
-      swift: 77,
-      dex: 71
-    };
-
-    // 펫 효과 고정 보너스 & 기량 고정 계수
-    const PET_BONUS_VALUE = 160;
-    const DEX_PER_NODE_STAT = 100;
-    const DEX_DMG_PER_100 = 2.86; // 기량 100당 적주피 +2.86%
-    const CRIT_PER_STAT = 0.03578; // 치명 스탯 1당 치적 (%) 근사치
+    // ====== 1. 상수 및 각인 데이터 ======
+    const TOTAL_PTS = 32;
+    const MAX_PER_STAT = 16;
+    const PET_BONUS = 160;
+    const PROF_DMG_PER_NODE = 2.86;
+    const BASE_SPEED_BUFF = 14.0; // 갈망 기본 공이속
 
     // 전직업 공통 혼돈 코어 데이터 (고대 / 유물)
     const CHAOS_CORES = {
       sun: {
-        name: '혼돈의 해 : 현란한 공격',
+        name: '현란한 공격',
         ancient: { baseDmg: 2.20, critDmgMult: 1.65, perP: 0.16 },
         relic:   { baseDmg: 1.70, critDmgMult: 1.10, perP: 0.16 }
       },
       moon: {
-        name: '혼돈의 달 : 불타는 일격',
+        name: '불타는 일격',
         ancient: { bossDmg: 2.50, perP: 0.16 },
         relic:   { bossDmg: 1.50, perP: 0.16 }
       },
       star: {
-        name: '혼돈의 별 : 공격',
+        name: '공격',
         ancient: { atkPct: 2.20, perP: 0.16 },
         relic:   { atkPct: 1.65, perP: 0.16 }
       }
     };
 
-    // 직업 및 깨달음 / 질서 코어 데이터 (일격필살 / 오의난무 실제 명칭·수치 반영)
-    const JOB_DATA = {
+    const SLOT_BONUS = {
+      standard: [0, 0.75, 1.50, 2.25, 3.00, 3.75, 4.50, 5.25],
+      ambush:   [0, 0.70, 1.35, 2.05, 2.70, 3.40, 4.05, 4.75],
+      kbw:      [0, 1.90, 3.75, 5.65, 7.50, 9.40, 11.25, 13.15],
+      raid:     [0, 1.90, 3.75, 5.65, 7.50, 9.40, 11.25, 13.15],
+      adren:    [0, 0.12, 0.24, 0.36, 0.48, 0.59, 0.71, 0.83],
+      stab:     [0, 0.75, 1.50, 2.25, 3.00, 3.75, 4.50, 5.25],
+      ether:    [0, 0.50, 1.00, 1.50, 2.00, 2.50, 3.00, 3.50]
+    };
+
+    const ENGRAVINGS = [
+      { id: 'grudge',   name: '원한',        fixed: true,  relic: 4, base: 18.0, relicStep: 0.75, slotType: 'standard' },
+      { id: 'adren',    name: '아드레날린',  fixed: false, relic: 4, base: 14.0, relicStep: 1.50, slotType: 'adren' },
+      { id: 'kbw',      name: '예리한 둔기', fixed: false, relic: 4, base: 44.0, relicStep: 2.00, slotType: 'kbw' },
+      { id: 'raid',     name: '돌격대장',    fixed: false, relic: 4, base: 40.0, relicStep: 2.00, slotType: 'raid' },
+      { id: 'ambush',   name: '기습의 대가', fixed: false, relic: 4, base: 4.8,  relicStep: 0.70, slotType: 'ambush' },
+      { id: 'cursed',   name: '저주받은 인형', fixed: false, relic: 4, base: 14.0, relicStep: 0.75, slotType: 'standard' },
+      { id: 'mass',     name: '질량 증가',   fixed: false, relic: 4, base: 16.0, relicStep: 0.75, slotType: 'standard' },
+      { id: 'hit',      name: '타격의 대가', fixed: false, relic: 4, base: 14.0, relicStep: 0.75, slotType: 'standard' },
+      { id: 'mana',     name: '마나 효율 증가',   fixed: false, relic: 4, base: 13.0, relicStep: 0.75, slotType: 'standard' },
+      { id: 'super',    name: '슈퍼 차지',   fixed: false, relic: 4, base: 18.0, relicStep: 0.75, slotType: 'standard' },
+      { id: 'stab',     name: '안정된 상태', fixed: false, relic: 4, base: 14.0, relicStep: 0.75, slotType: 'stab' }
+    ];
+
+    // ====== 2. 확장형 직업 데이터 (질서 코어 유물/고대 17P 수치 포함) ======
+    // 각 코어는 relicDmg / dmg(고대), relicCritDmg / critDmg(고대), relicAtkSpeed / atkSpeedBonus(고대), relicMoveSpeed / moveSpeedBonus(고대) 지원
+    const JOBS = {
       striker: {
         name: '스트라이커',
         selfSynergyCrit: 9.0,
+        selfSynergyDmg: 0.0,
+        selfSynergyBackDmg: 0.0,
+        selfSynergyCritDmg: 0.0,
+        selfSynergyAtkSpeed: 0.0,
+        selfSynergyMoveSpeed: 0.0,
         engravings: {
           deathblow: {
             name: '일격필살',
             useSpec: true,
             specCoeffPer100: 3.10,
-            baseDmg: 12.0,
-            baseCrit: 0.0,
+            baseDmg: 0,
+            baseCrit: 10.0, // 번속 자버프 치적 +10%
             baseCritDmg: 20.0,
-            note: '깨달음 6노드 반영: 적주피 +12.0%, 치피 +20.0%, 자체 치적 시너지 +9.0%',
+            baseMults: [12],
+            baseAtkPct: 0.0,
+            baseAtkSpeed: 0.0,
+            baseMoveSpeed: 0.0,
+            guaranteedCrit: false,
+            critToDmgRatio: 0.0,
+            note: '깨달음 6노드 반영: 적주피 +12.0%, 치피 +20.0%, 자체 치적 시너지 +9.0%, 번속 자버프 치적 +10.0%, 특화 계수 +3.10%p/100',
             cores: {
               sun: [
-                {
-                  id: 's1', name: '호령',
-                  dmg: 9.55, critDmg: 16.5, critDmgPerP: 0.45,
-                  note: '10P 오의 +1.55%, 14P 운명:오의 치피 +16.5%, 17P 운명:호령 오의 +8.0%, 18~20P 오의 치피 +0.45%/P'
-                },
-                {
-                  id: 's2', name: '광폭',
-                  dmg: 1.55, atkSpeedBonus: 10.0,
-                  note: '10P 오의 +1.55%, 14P 공속 +10%/폭쇄진 +10%, 17P 광폭진 중첩당 +35%, 18~20P 일반 +1.2%/P'
-                },
-                {
-                  id: 's3', name: '뇌호',
-                  dmg: -8.0,
-                  note: '10P 뇌호격 +27%, 14P 오의 -11%/백어택 +3%, 17P 뇌호격 백어택 +10.5%, 18~20P 뇌호격 +0.28%/P'
-                }
+                { id: 's1', name: '호령', relicDmg: 8.55, dmg: 9.55, critDmg: 16.5, critDmgPerP: 0.45, note: '10P 오의 +1.55%, 14P 운명:오의 치피 +16.5%, 17P 운명:호령 오의 +7.0/8.0%, 18~20P 오의 치피 +0.45%/P' },
+                { id: 's2', name: '광폭', dmg: 1.55, atkSpeedBonus: 10.0, note: '10P 오의 +1.55%, 14P 공속 +10%/폭쇄진 +10%, 17P 광폭진 중첩당 +30/35%, 18~20P 일반 +1.2%/P' },
+                { id: 's3', name: '뇌호', dmg: -8.0, note: '10P 뇌호격 +27%, 14P 오의 -11%/백어택 +3%, 17P 뇌호격 백어택 +8.0/10.5%, 18~20P 뇌호격 +0.28%/P' }
               ],
               moon: [
-                {
-                  id: 'm1', name: '천뢰포효',
-                  dmg: 7.05, critDmgMultPerP: 0.21,
-                  note: '10P 오의 +1.55%, 17P 오의 +5.5%, 18~20P 오의 치명타 적주피 +0.21%/P'
-                },
-                {
-                  id: 'm2', name: '호뢰진',
-                  dmg: 1.55,
-                  note: '10P 오의 +1.55%, 17P 광폭진 쿨-5s/적주피 +68%, 18~20P 광폭진 +1.5%/P'
-                },
-                {
-                  id: 'm3', name: '벽뢰호각',
-                  dmg: 0,
-                  note: '10P 뇌호격 백어택 +2.5%, 17P 뇌호격 백어택 +10.5%, 18~20P 뇌호격 +0.28%/P'
-                }
+                { id: 'm1', name: '천뢰포효', relicDmg: 6.05, dmg: 7.05, critDmgMultPerP: 0.21, note: '10P 오의 +1.55%, 17P 오의 +4.5/5.5%, 18~20P 오의 치명타 적주피 +0.21%/P' },
+                { id: 'm2', name: '호뢰진', dmg: 1.55, note: '10P 오의 +1.55%, 17P 광폭진 쿨-5s/적주피 +55/68%, 18~20P 광폭진 +1.5%/P' },
+                { id: 'm3', name: '벽뢰호각', dmg: 0, note: '10P 뇌호격 백어택 +2.5%, 17P 뇌호격 백어택 +8.0/10.5%, 18~20P 뇌호격 +0.28%/P' }
               ],
               star: [
-                {
-                  id: 't1', name: '뇌호극권',
-                  dmg: 5.0, dmgPerP: 0.17,
-                  note: '14P 호왕 +28%/풍신 +7%, 17P 뇌호·풍신·호왕 +5.0%, 18~20P 오의 +0.17%/P'
-                },
-                {
-                  id: 't2', name: '쌍극광폭진',
-                  dmg: 0, critDmgPerP: 0.45,
-                  note: '10P 광폭진 +25%, 14P 폭쇄진 +10%, 17P 광폭진 +92%, 18~20P 오의 치피 +0.45%/P'
-                },
-                {
-                  id: 't3', name: '섬호뇌격',
-                  dmg: 0,
-                  note: '14P 뇌호격 치피 +8.0%, 17P 뇌호격 백어택 +9.5%, 18~20P 뇌호격 +0.28%/P'
-                }
+                { id: 't1', name: '뇌호극권', relicDmg: 3.0, dmg: 5.0, dmgPerP: 0.17, note: '14P 호왕 +28%/풍신 +7%, 17P 뇌호·풍신·호왕 +3.0/5.0%, 18~20P 오의 +0.17%/P' },
+                { id: 't2', name: '쌍극광폭진', dmg: 0, critDmgPerP: 0.45, note: '10P 광폭진 +25%, 14P 폭쇄진 +10%, 17P 광폭진 +80/92%, 18~20P 오의 치피 +0.45%/P' },
+                { id: 't3', name: '섬호뇌격', dmg: 0, note: '14P 뇌호격 치피 +8.0%, 17P 뇌호격 백어택 +7.0/9.5%, 18~20P 뇌호격 +0.28%/P' }
               ]
             }
           },
@@ -493,118 +380,31 @@
             name: '오의난무',
             useSpec: true,
             specCoeffPer100: 3.10,
-            baseDmg: 12.0,
-            baseCrit: 6.0,
+            baseDmg: 0,
+            baseCrit: 16.0, // 깨달음 +6% + 번속 자버프 +10%
             baseCritDmg: 0.0,
-            note: '깨달음 6노드 반영: 적주피 +12.0%, 치적 +6.0%, 자체 치적 시너지 +9.0%',
+            baseMults: [12],
+            baseAtkPct: 0.0,
+            baseAtkSpeed: 0.0,
+            baseMoveSpeed: 0.0,
+            guaranteedCrit: false,
+            critToDmgRatio: 0.0,
+            note: '깨달음 6노드 반영: 적주피 +12.0%, 치적 +6.0%, 자체 치적 시너지 +9.0%, 번속 자버프 치적 +10.0%, 특화 계수 +3.10%p/100',
             cores: {
               sun: [
-                {
-                  id: 's1', name: '광파섬',
-                  dmg: 15.0, critDmgMultPerP: 0.26,
-                  note: '10P 오의 +2.0%, 17P 운명:광파섬 오의 +13.0%, 18~20P 오의 치명타 적주피 +0.26%/P'
-                },
-                {
-                  id: 's2', name: '산군',
-                  dmg: 1.5, dmgPerP: 0.16,
-                  note: '10P 적주피 +1.5%, 17P 뇌호격 +32%/초호 일반 +30%, 18~20P 적주피 +0.16%/P'
-                },
-                {
-                  id: 's3', name: '외공',
-                  dmg: 4.5,
-                  note: '10P 일반 +1.8%, 14P 오의 -45%/일반 +45%, 17P 운명:외공 적주피 +4.5%, 18~20P 일반 치피 +0.5%/P'
-                }
+                { id: 's1', name: '광파섬', relicDmg: 14.0, dmg: 15.0, critDmgMultPerP: 0.26, note: '10P 오의 +2.0%, 17P 운명:광파섬 오의 +12.0/13.0%, 18~20P 오의 치명타 적주피 +0.26%/P' },
+                { id: 's2', name: '산군', dmg: 1.5, dmgPerP: 0.16, note: '10P 적주피 +1.5%, 17P 뇌호격 +30/32%/초호 일반 +30%, 18~20P 적주피 +0.16%/P' },
+                { id: 's3', name: '외공', relicDmg: 3.5, dmg: 4.5, note: '10P 일반 +1.8%, 14P 오의 -45%/일반 +45%, 17P 운명:외공 적주피 +3.5/4.5%, 18~20P 일반 치피 +0.5%/P' }
               ],
               moon: [
-                {
-                  id: 'm1', name: '풍뢰보',
-                  dmg: 2.0, critDmgPerP: 0.55,
-                  note: '10P 오의 +2.0%, 17P 풍신초래 +9.0%, 18~20P 오의 치피 +0.55%/P'
-                },
-                {
-                  id: 'm2', name: '뇌호파천',
-                  dmg: 1.5, critDmgMultPerP: 0.21,
-                  note: '10P 적주피 +1.5%, 17P 뇌호격 +9.0%, 18~20P 치명타 적주피 +0.21%/P'
-                },
-                {
-                  id: 'm3', name: '파한오의',
-                  dmg: 0,
-                  note: '10P 일반 +1.8%, 17P 일반 쿨감 25%/일반 +4.0%, 18~20P 일반 +0.2%/P'
-                }
+                { id: 'm1', name: '풍뢰보', dmg: 2.0, critDmgPerP: 0.55, note: '10P 오의 +2.0%, 17P 풍신초래 +6.0/9.0%, 18~20P 오의 치피 +0.55%/P' },
+                { id: 'm2', name: '뇌호파천', dmg: 1.5, critDmgMultPerP: 0.21, note: '10P 적주피 +1.5%, 17P 뇌호격 +7.0/9.0%, 18~20P 치명타 적주피 +0.21%/P' },
+                { id: 'm3', name: '파한오의', dmg: 0, note: '10P 일반 +1.8%, 17P 일반 쿨감 25%/일반 +3.0/4.0%, 18~20P 일반 +0.2%/P' }
               ],
               star: [
-                {
-                  id: 't1', name: '신왕화신',
-                  dmg: 0, dmgPerP: 0.22,
-                  note: '10P 풍신 +6%, 14P 호왕 +8%, 17P 풍신 +13%, 18~20P 오의 +0.22%/P'
-                },
-                {
-                  id: 't2', name: '초극뇌연격',
-                  dmg: 0, critDmgPerP: 0.52,
-                  note: '10P 뇌호 +3%, 14P 뇌호 +5%, 17P 연속 차기 +9%, 18~20P 치피 +0.52%/P'
-                },
-                {
-                  id: 't3', name: '파극권',
-                  dmg: 0, critDmgMultPerP: 0.25,
-                  note: '10P 방천격 +5%, 14P 격호각 +85%, 17P 섬열란아 +45%, 18~20P 일반 치명타 적주피 +0.25%/P'
-                }
-              ]
-            }
-          }
-        }
-      },
-      blade: {
-        name: '블레이드',
-        selfSynergyCrit: 0.0,
-        synergy: [{ v: 5 }, { v: 2, back: true }], // 자체 시너지: 피증 5%, 백·헤드 추가 2%
-        synergySpeed: 12.8,
-        engravings: {
-          burst: {
-            name: '버스트', selfAtk: 24, selfAtkSpeed: 20, selfMoveSpeed: 10, useSpec: true, specCoeffPer100: 12.303, specDefault: 12.303, specInput: true,
-            baseDmg: 0, baseCrit: 0, baseCritDmg: 0, nonDirDefault: 0,
-            note: '블레이드 버스트 기준 · 적주피 +12/+11/+6%, 버스트 피해 +80/+40%, 백어택 시 +10% (곱연산). 시너지 피증 5%(백·헤드 +2%)·공이속 12.8%, 자버프 공증 24%·공속 20%·이속 10% 적용. 오브 압축 추가 +120%는 미반영, 특화 100당 버스트 피해 +12.303% (1735 → 213.46%, 1835 → 225.76%)',
-            passives: [{ v: 12 }, { v: 11 }, { v: 6 }, { v: 80, skill: 'burst' }, { v: 40, skill: 'burst' }, { v: 10, skill: 'burst', back: true }, { v: -25, skill: 'deathslash' }],
-            skills: { burst: ['블레이드 버스트', 100], normal: ['일반 스킬', 0], deathslash: ['데스 슬래쉬', 0], dance: ['블레이드 댄스', 0], blitz: ['블리츠 러시', 0], moon: ['브레이킹 문', 0] },
-            cores: {
-              sun: [
-                { id: 's1', name: '블레이드 버스트', dmg: 5, dmgPerP: 0, skill: { burst: { dmg: 10, dmgPerP: 0.25 } } },
-                { id: 's2', name: '살상연희', dmg: 0, dmgPerP: 0, skill: { normal: { dmg: 3, dmgPerP: 0.3 }, deathslash: { dmg: 55 } } },
-                { id: 's3', name: '블레이드 러시', dmg: 1.5, dmgPerP: 0, skill: { blitz: { dmg: 34, dmgPerP: 0.6 } } }
-              ],
-              moon: [
-                { id: 'm1', name: '버스트 코어', dmg: 5, dmgPerP: 0, skill: { burst: { dmg: 2.5, dmgPerP: 0.25 } } },
-                { id: 'm2', name: '쌍검난무', dmg: 0, dmgPerP: 0, skill: { normal: { dmg: 3, dmgPerP: 0.3 }, dance: { dmg: 15 }, deathslash: { dmg: 15 } } },
-                { id: 'm3', name: '데스 블리츠', dmg: 1.5, dmgPerP: 0, skill: { blitz: { dmg: 20, dmgPerP: 0.6 } } }
-              ],
-              star: [
-                { id: 't1', name: '일격', dmg: 2, dmgPerP: 0, skill: { burst: { dmg: 3.5, dmgPerP: 0.25 }, moon: { dmg: 30 } } },
-                { id: 't2', name: '쾌도난마', dmg: 0, dmgPerP: 0, skill: { normal: { dmgPerP: 0.3 }, dance: { dmg: 90 }, deathslash: { dmg: 20 } } },
-                { id: 't3', name: '얼음과 불의 검', dmg: 1, dmgPerP: 0, skill: { blitz: { dmg: 115, dmgPerP: 0.6 } } }
-              ]
-            }
-          },
-          residual: {
-            name: '잔재된 기운', selfAtk: 50, selfAtkSpeed: 12, selfMoveSpeed: 12,
-            useSpec: true, specCoeffPer100: 0, specDefault: 0, specInput: true, specSkill: 'normal',
-            baseDmg: 0, baseCrit: 0, baseCritDmg: 0, nonDirDefault: 25, chargeDefault: 20,
-            note: '일반 스킬 기준 · 일반 +6%, 적주피 +6/+35/+9%, 버스트 -30% (곱연산), 공증 +50%, 공이속 +12%. 특화 계수 미확인(0), 스킬 비중은 임시값',
-            passives: [{ v: 6, skill: 'normal' }, { v: 6 }, { v: 35 }, { v: 9 }, { v: -30, skill: 'burst' }],
-            skills: { normal: ['일반 스킬', 100], burst: ['블레이드 버스트', 0], twin: ['트윈 쉐도우', 10], turning: ['터닝 슬래쉬', 20], sentence: ['데스 센텐스', 20], fatal: ['페이탈 웨이브', 15], blitz: ['블리츠 러시', 10], void: ['보이드 스트라이크', 10], soul: ['소울 앱소버', 10] },
-            cores: {
-              sun: [
-                { id: 's1', name: '아츠 마스터', dmg: 6.5, dmgPerP: 0.15, skill: { twin: { dmg: 20 }, turning: { dmg: 20 }, sentence: { dmg: 20 } } },
-                { id: 's2', name: '집중의 일격', dmg: 0, dmgPerP: 0, skill: { normal: { dmg: 2, dmgPerP: 0.2 }, charge: { dmg: 28 } } },
-                { id: 's3', name: '일섬', dmg: 1, dmgPerP: 0, skill: { normal: { dmg: 2, dmgPerP: 0.2 }, fatal: { dmg: 40 } } }
-              ],
-              moon: [
-                { id: 'm1', name: '아츠 코어', dmg: 1.5, dmgPerP: 0.15, skill: { normal: { dmg: 6 } } },
-                { id: 'm2', name: '리차지', dmg: 0, dmgPerP: 0, skill: { normal: { dmg: 2, dmgPerP: 0.2 }, charge: { dmg: 11 } } },
-                { id: 'm3', name: '블레이드 웨이브', dmg: 0, dmgPerP: 0, skill: { normal: { dmg: 2, dmgPerP: 0.2 }, fatal: { dmg: 20 } } }
-              ],
-              star: [
-                { id: 't1', name: '기본기', dmg: 1, dmgPerP: 0.15, skill: { sentence: { dmg: 15 }, turning: { dmg: 30 } } },
-                { id: 't2', name: '잠깐의 기다림', dmg: 0, dmgPerP: 0, skill: { normal: { dmgPerP: 0.2 }, blitz: { dmg: 8 }, void: { dmg: 15 }, soul: { dmg: 27 } } },
-                { id: 't3', name: '죽음의 검기', dmg: 0, dmgPerP: 0, skill: { fatal: { dmg: 46, dmgPerP: 0.6 } } }
+                { id: 't1', name: '신왕화신', dmg: 0, dmgPerP: 0.22, note: '10P 풍신 +6%, 14P 호왕 +8%, 17P 풍신 +10.0/13.0%, 18~20P 오의 +0.22%/P' },
+                { id: 't2', name: '초극뇌연격', dmg: 0, critDmgPerP: 0.52, note: '10P 뇌호 +3%, 14P 뇌호 +5%, 17P 연속 차기 +7.0/9.0%, 18~20P 치피 +0.52%/P' },
+                { id: 't3', name: '파극권', dmg: 0, critDmgMultPerP: 0.25, note: '10P 방천격 +5%, 14P 격호각 +85%, 17P 섬열란아 +35/45%, 18~20P 일반 치명타 적주피 +0.25%/P' }
               ]
             }
           }
@@ -613,48 +413,191 @@
       infighter: {
         name: '인파이터',
         selfSynergyCrit: 0.0,
+        selfSynergyDmg: 0.0,
+        selfSynergyBackDmg: 0.0,
+        selfSynergyCritDmg: 0.0,
+        selfSynergyAtkSpeed: 0.0,
+        selfSynergyMoveSpeed: 0.0,
         engravings: {
           shock: {
-            name: '충격 단련', useSpec: true, specCoeffPer100: 5.15,
-            baseDmg: 0, baseCrit: 10.0, baseCritDmg: 0, baseMults: [61, 11],
-            note: '충격 스킬 메인 기준 · 충격 단련 +61%, 더킹 II +11% (곱연산) · 치적 +10%, 특화 계수는 기존 값',
+            name: '충격 단련',
+            useSpec: true,
+            specCoeffPer100: 5.15,
+            baseDmg: 0,
+            baseCrit: 10.0,
+            baseCritDmg: 0.0,
+            baseMults: [61, 11],
+            baseAtkPct: 0.0,
+            baseAtkSpeed: 0.0,
+            baseMoveSpeed: 0.0,
+            guaranteedCrit: false,
+            critToDmgRatio: 0.0,
+            note: '충격 스킬 메인 기준 · 충격 단련 +61%, 더킹 II +11% (곱연산) · 치적 +10%, 특화 계수 +5.15%p/100',
             cores: {
               sun: [
-                { id: 's1', name: '충격 폭주', dmg: 22.5, crit: 5, critDmgPerP: 0.4, atkSpeedBonus: 10 },
-                { id: 's2', name: '충격파', dmg: 1.5, critDmgPerP: 0.4 },
-                { id: 's3', name: '충격 억제', dmg: -1.5, critDmgMultPerP: 0.3, atkSpeedBonus: 15, moveSpeedBonus: 15 }
+                { id: 's1', name: '충격 폭주', relicDmg: 21.5, dmg: 22.5, crit: 5.0, critDmgPerP: 0.4, atkSpeedBonus: 10.0, note: '10P 충격 +1.5%, 14P 소모스킬 +10.0%, 17P 공속 +10%/치적 +5%/충격 +10.0/11.0%, 18~20P 치피 +0.4%/P' },
+                { id: 's2', name: '충격파', dmg: 1.5, critDmgPerP: 0.4, note: '10P 충격 +1.5%, 17P 연환파신권 +100/104%, 18~20P 치피 +0.4%/P' },
+                { id: 's3', name: '충격 억제', relicDmg: -2.5, dmg: -1.5, critDmgMultPerP: 0.3, relicAtkSpeed: 10.0, atkSpeedBonus: 15.0, relicMoveSpeed: 10.0, moveSpeedBonus: 15.0, note: '10P 충격 +1.5%, 14P 적주피 -10.0%, 17P 공이속 +10/15%/충격 +6.0/7.0%, 18~20P 치명타 적주피 +0.3%/P' }
               ],
               moon: [
-                { id: 'm1', name: '충격 강화', dmg: 1.5, critDmg: 21, dmgPerP: 0.2 },
-                { id: 'm2', name: '대지 연타', dmg: 1.5, critDmgMultPerP: 0.3 },
-                { id: 'm3', name: '기력 절약', dmg: 7.5, critDmgPerP: 0.4 }
+                { id: 'm1', name: '충격 강화', dmg: 1.5, dmgPerP: 0.2, relicCritDmg: 18.0, critDmg: 21.0, note: '10P 충격 +1.5%, 17P 충격 치피 +18.0/21.0%, 18~20P 충격 +0.2%/P' },
+                { id: 'm2', name: '대지 연타', dmg: 1.5, critDmgMultPerP: 0.3, note: '10P 충격 +1.5%, 17P 연환파신권 쿨-6s/+10.0/12.0%, 18~20P 치명타 적주피 +0.3%/P' },
+                { id: 'm3', name: '기력 절약', relicDmg: 6.5, dmg: 7.5, critDmgPerP: 0.4, note: '10P 충격 +1.5%, 17P 적주피 +5.0/6.0%, 18~20P 치피 +0.4%/P' }
               ],
               star: [
-                { id: 't1', name: '오브 폭발', critDmgPerP: 0.4 },
-                { id: 't2', name: '지면 분쇄', dmgPerP: 0.2 },
-                { id: 't3', name: '역발산', dmgPerP: 0.2 }
+                { id: 't1', name: '오브 폭발', dmg: 0, critDmgPerP: 0.4, note: '10P 풍신 +8%, 14P 죽선 +10%, 17P 파쇄 +10/15%, 18~20P 치피 +0.4%/P' },
+                { id: 't2', name: '지면 분쇄', dmg: 0, dmgPerP: 0.2, note: '10P 연환 +10%, 14P 연환 +6%, 17P 연환 +8/12%, 18~20P 충격 +0.2%/P' },
+                { id: 't3', name: '역발산', dmg: 0, dmgPerP: 0.2, note: '10P 죽선 +18%, 14P 풍신 +12%, 17P 파쇄 +12/16%, 18~20P 충격 +0.2%/P' }
               ]
             }
           },
           taijutsu: {
-            name: '극의: 체술', useSpec: false, specCoeffPer100: 0,
-            baseDmg: 0, baseCrit: 0, baseCritDmg: 20, baseMults: [85, 6, 8],
+            name: '극의: 체술',
+            useSpec: false,
+            specCoeffPer100: 0,
+            baseDmg: 0,
+            baseCrit: 0.0,
+            baseCritDmg: 20.0,
+            baseMults: [85, 6, 8],
+            baseAtkPct: 0.0,
+            baseAtkSpeed: 0.0,
+            baseMoveSpeed: 0.0,
+            guaranteedCrit: false,
+            critToDmgRatio: 0.0,
             note: '기력 스킬 메인 기준 · 체술 +85%, 날카로운 타격 +6%/치피 +20%, 일방 타격 +8% (곱연산)',
             cores: {
               sun: [
-                { id: 's1', name: '대지 붕괴', dmg: 1.5, critDmgPerP: 0.4 },
-                { id: 's2', name: '반복 도약', dmg: 1.5, critDmgPerP: 0.4 },
-                { id: 's3', name: '투지 억제', dmg: 14.5, dmgPerP: 0.2 }
+                { id: 's1', name: '대지 붕괴', dmg: 1.5, critDmgPerP: 0.4, note: '10P 기력 +1.5%, 17P 난타·철포·폭렬 +25/28%, 18~20P 치피 +0.4%/P' },
+                { id: 's2', name: '반복 도약', dmg: 1.5, critDmgPerP: 0.4, note: '10P 기력 +1.5%, 17P 용의 강림 +60/72%, 18~20P 치피 +0.4%/P' },
+                { id: 's3', name: '투지 억제', relicDmg: 13.5, dmg: 14.5, dmgPerP: 0.2, note: '10P 기력 +1.5%, 14P 투지X 기력 +5%, 17P 명경지수 적주피 +7.0/8.0%, 18~20P 기력 +0.2%/P' }
               ],
               moon: [
-                { id: 'm1', name: '투지 강화', dmg: 12.5, dmgPerP: 0.2 },
-                { id: 'm2', name: '치명적인 도약', dmg: 1.5, dmgPerP: 0.2 },
-                { id: 'm3', name: '상시 강화', dmg: 14.5, critDmgMultPerP: 0.3 }
+                { id: 'm1', name: '투지 강화', relicDmg: 10.5, dmg: 12.5, dmgPerP: 0.2, note: '10P 기력 +1.5%, 17P 투지발산 기력 +9.0/11.0%, 18~20P 기력 +0.2%/P' },
+                { id: 'm2', name: '치명적인 도약', dmg: 1.5, dmgPerP: 0.2, note: '10P 기력 +1.5%, 17P 용의 강림 치피 +90/110%, 18~20P 기력 +0.2%/P' },
+                { id: 'm3', name: '상시 강화', relicDmg: 12.5, dmg: 14.5, critDmgMultPerP: 0.3, note: '10P 기력 +1.5%, 17P 투지X 기력 +11.0/13.0%, 18~20P 치명타 적주피 +0.3%/P' }
               ],
               star: [
-                { id: 't1', name: '대지 파괴', dmgPerP: 0.2 },
-                { id: 't2', name: '흑룡의 도약', critDmgMultPerP: 0.3 },
-                { id: 't3', name: '연격', critDmgPerP: 0.4 }
+                { id: 't1', name: '대지 파괴', dmg: 0, dmgPerP: 0.2, note: '10P 난타 +7%, 14P 철포 +11%, 17P 대지가르기 +8/12%, 18~20P 기력 +0.2%/P' },
+                { id: 't2', name: '흑룡의 도약', dmg: 0, critDmgMultPerP: 0.3, note: '10P 용강 +60%, 14P 용강 +80%, 17P 용강 +32/36%, 18~20P 치명타 적주피 +0.3%/P' },
+                { id: 't3', name: '연격', dmg: 0, critDmgPerP: 0.4, note: '10P 폭렬 +25%, 14P 철포 +100%, 17P 난타 +54/63%, 18~20P 치피 +0.4%/P' }
+              ]
+            }
+          }
+        }
+      },
+      blade: {
+        name: '블레이드',
+        selfSynergyCrit: 0.0,
+        selfSynergyDmg: 5.0,
+        selfSynergyBackDmg: 2.0,
+        selfSynergyCritDmg: 0.0,
+        selfSynergyAtkSpeed: 12.8,
+        selfSynergyMoveSpeed: 12.8,
+        engravings: {
+          burst: {
+            name: '버스트',
+            useSpec: true,
+            specCoeffPer100: 12.30,
+            baseDmg: 0,
+            baseCrit: 0.0,
+            baseCritDmg: 0.0,
+            baseMults: [12, 11, 6, 80, 40],
+            baseAtkPct: 24.0,
+            baseAtkSpeed: 20.0,
+            baseMoveSpeed: 10.0,
+            guaranteedCrit: false,
+            critToDmgRatio: 0.0,
+            note: '깨달음: 적주피 +12%/+11%/+6%/버스트 +80%/+40%(곱연산) · 시너지: 피증 +5%(백/헤드 +2%), 공이속 +12.8% · 자버프(버스트 전용): 공증 +24%, 공속 +20%, 이속 +10% · 특화 계수 +12.30%p/100',
+            cores: {
+              sun: [
+                { id: 's1', name: '블레이드 버스트', relicDmg: 13.5, dmg: 15.0, dmgPerP: 0.25, note: '10P 버스트 +2.5%, 14P 운명 적주피 +5.0%, 17P 버스트 +6.0/7.5%, 18~20P 버스트 +0.25%/P' },
+                { id: 's2', name: '살상연희', dmg: 3.0, dmgPerP: 0.3, note: '10P 일반 +3.0%, 14P 데슬 +30%, 17P 중첩당 +4.0/5.0%, 18~20P 일반 +0.3%/P' },
+                { id: 's3', name: '블레이드 러시', dmg: 1.5, note: '10P 적주피 +1.5%, 17P 블리츠 +26/34%, 18~20P 블리츠 +0.6%/P' }
+              ],
+              moon: [
+                { id: 'm1', name: '버스트 코어', relicDmg: 6.5, dmg: 7.5, dmgPerP: 0.25, note: '10P 버스트 +2.5%, 17P 적주피 +4.0/5.0%, 18~20P 버스트 +0.25%/P' },
+                { id: 'm2', name: '쌍검난무', dmg: 3.0, dmgPerP: 0.3, note: '10P 일반 +3.0%, 17P 블댄/데슬 +12/15%, 18~20P 일반 +0.3%/P' },
+                { id: 'm3', name: '데스 블리츠', dmg: 1.5, note: '10P 적주피 +1.5%, 17P 블리츠 +16/20%, 18~20P 블리츠 +0.6%/P' }
+              ],
+              star: [
+                { id: 't1', name: '일격', relicDmg: 4.5, dmg: 5.5, dmgPerP: 0.25, note: '10P 버스트 +1.5%, 17P 적주피 +1.0/2.0% + 버스트 +2.0%, 18~20P 버스트 +0.25%/P' },
+                { id: 't2', name: '쾌도난마', dmg: 0, dmgPerP: 0.3, note: '14P 블댄 +90%, 17P 데슬 +15/20%, 18~20P 일반 +0.3%/P' },
+                { id: 't3', name: '얼음과 불의 검', dmg: 1.0, note: '10P 적주피 +1.0%, 14P 블리츠 +7%, 17P 블리츠 +100/108%, 18~20P 블리츠 +0.6%/P' }
+              ]
+            }
+          },
+          remaining: {
+            name: '잔재된 기운',
+            useSpec: true,
+            specCoeffPer100: 12.30,
+            baseDmg: 0,
+            baseCrit: 0.0,
+            baseCritDmg: 0.0,
+            baseMults: [6, 6, 35, 9],
+            baseAtkPct: 50.0,
+            baseAtkSpeed: 12.0,
+            baseMoveSpeed: 12.0,
+            guaranteedCrit: false,
+            critToDmgRatio: 0.0,
+            note: '깨달음: 일반 +6%, 적주피 +6%/+35%/+9%(곱연산), 공증 +50%, 공이속 +12% · 시너지: 피증 +5%(백/헤드 +2%), 공이속 +12.8%',
+            cores: {
+              sun: [
+                { id: 's1', name: '아츠 마스터', dmg: 6.5, dmgPerP: 0.15, note: '10P 적주피 +1.5%, 14P 운명 적주피 +5.0%, 17P 트윈/터닝/데센 +16/20%, 18~20P 적주피 +0.15%/P' },
+                { id: 's2', name: '집중의 일격', dmg: 2.0, dmgPerP: 0.2, note: '10P 일반 +2.0%, 14P 차지 +16%, 17P 차지 +10/12%, 18~20P 일반 +0.2%/P' },
+                { id: 's3', name: '일섬', relicDmg: 2.0, dmg: 3.0, dmgPerP: 0.2, note: '10P 일반 +2.0%, 14P 페이탈 +40%, 17P 적주피 0/1.0%, 18~20P 일반 +0.2%/P' }
+              ],
+              moon: [
+                { id: 'm1', name: '아츠 코어', relicDmg: 6.5, dmg: 7.5, dmgPerP: 0.15, note: '10P 적주피 +1.5%, 17P 일반 +5.0/6.0%, 18~20P 적주피 +0.15%/P' },
+                { id: 'm2', name: '리차지', dmg: 2.0, dmgPerP: 0.2, note: '10P 일반 +2.0%, 17P 차지 +9/11%, 18~20P 일반 +0.2%/P' },
+                { id: 'm3', name: '블레이드 웨이브', dmg: 2.0, dmgPerP: 0.2, note: '10P 일반 +2.0%, 17P 페이탈 +16/20%, 18~20P 일반 +0.2%/P' }
+              ],
+              star: [
+                { id: 't1', name: '기본기', dmg: 1.0, dmgPerP: 0.15, note: '10P 적주피 +1.0%, 14P 데센 +15%, 17P 터닝 +20/30%, 18~20P 적주피 +0.15%/P' },
+                { id: 't2', name: '잠깐의 기다림', dmg: 0, dmgPerP: 0.2, note: '10P 블리츠 +8%, 14P 보이드 +15%, 17P 소울 +20/27%, 18~20P 일반 +0.2%/P' },
+                { id: 't3', name: '죽음의 검기', dmg: 0, note: '10P 페이탈 +8%, 14P 페이탈 +14%, 17P 페이탈 +20/24%, 18~20P 페이탈 +0.6%/P' }
+              ]
+            }
+          }
+        }
+      },
+      glaivier: {
+        name: '창술사',
+        selfSynergyCrit: 0.0,
+        selfSynergyDmg: 0.0,
+        selfSynergyBackDmg: 0.0,
+        selfSynergyCritDmg: 8.0, // 시너지: 치피증 +8%
+        selfSynergyAtkSpeed: 0.0,
+        selfSynergyMoveSpeed: 0.0,
+        engravings: {
+          pinnacle: {
+            name: '절정 (적룡포 기준)',
+            useSpec: true,
+            specCoeffPer100: 6.01, // 특화 1735(104.24%) / 1835(110.25%)
+            baseDmg: 0,
+            baseCrit: 24.0, // 청룡진 자버프 +20% + 스탠스 전환 +4%
+            baseCritDmg: 70.0, // 스탠스 전환 시 치피 +70%
+            baseMults: [25, 25, 6, 6, 6], // 적주피 25/25/6/6 + 집중 적주피 6
+            baseAtkPct: 0.0,
+            baseAtkSpeed: 15.0, // 스탠스 전환 시 공속 +15%
+            baseMoveSpeed: 15.0, // 스탠스 전환 시 이속 +15%
+            guaranteedCrit: true, // 확정 치명타 (항상 치명타 적중, 1회만 적용)
+            critToDmgRatio: 0.6, // 모든 치명타 발생확률 1%당 피해량 +0.6%
+            note: '적룡포 100% 기준 · 확정 치명타(치적 100% 고정 + 모든 치적 1%당 피해 +0.6% 곱연산, 별1 진화의 끝 중복 X) · 시너지: 치피 +8% · 자버프: 청룡진 치적 +20% · 깨달음: 적주피 +25/+25/+6/+6/집중+6%, 치피 +70%, 공이속 +15%, 치적 +4% · 특화 계수 +6.01%p/100',
+            cores: {
+              sun: [
+                { id: 's1', name: '적룡의 기운', relicDmg: 18.8, dmg: 19.8, dmgPerP: 0.2, note: '10P 집중 +1.8%, 14P 운명 적주피 +5.0%, 17P 적룡포/적룡필살 +12.0%(확정 백어택)/적주피 +0/1.0%, 18~20P 적주피 +0.2%/P' },
+                { id: 's2', name: '적룡연격', relicDmg: -5.0, dmg: -4.0, dmgPerP: 0.2, note: '10P 집중 +5.0%, 14P 적주피 -15.0%(약점 공략 치명타 피증 +8.0%), 17P 적룡포 등 +5.0%/집중 +0/1.0%, 18~20P 적주피 +0.2%/P' },
+                { id: 's3', name: '연가 창식', dmg: 8.5, dmgPerP: 0.2, note: '10P 적주피 +1.5%, 14P 집중 +7.0%, 17P 난무 +28/34%(적룡포 기준 미반영), 18~20P 적주피 +0.2%/P' }
+              ],
+              moon: [
+                { id: 'm1', name: '일점 집중', relicDmg: 21.8, dmg: 24.8, dmgPerP: 0.2, note: '10P 집중 +1.8%, 17P 적룡포 +20.0/23.0%, 18~20P 적주피 +0.2%/P' },
+                { id: 'm2', name: '집중 강화', relicDmg: 11.0, dmg: 12.0, dmgPerP: 0.2, note: '10P 집중 +5.0%, 17P 집중 +6.0/7.0%, 18~20P 적주피 +0.2%/P' },
+                { id: 'm3', name: '청룡기', relicDmg: 9.5, dmg: 11.5, dmgPerP: 0.2, note: '10P 적주피 +1.5%, 17P 집중 +8.0/10.0%, 18~20P 적주피 +0.2%/P' }
+              ],
+              star: [
+                { id: 't1', name: '진화의 끝', relicDmg: 5.0, dmg: 6.0, dmgPerP: 0.2, note: '10P 적룡포 +5.0%, 17P 집중 +0/1.0% (확정 치명타 효과 중복 적용 X, 트라이포드 교체), 18~20P 적주피 +0.2%/P' },
+                { id: 't2', name: '한 점 돌파', relicDmg: 8.0, dmg: 10.0, dmgPerP: 0.2, note: '10P 집중 +3.0%, 17P 적룡포 등 +5.0/7.0%, 18~20P 적주피 +0.2%/P' },
+                { id: 't3', name: '맹룡 회도', dmg: 1.0, dmgPerP: 0.2, note: '10P 적주피 +1.0%, 17P 맹룡열파 +13/20%, 18~20P 적주피 +0.2%/P' }
               ]
             }
           }
@@ -662,644 +605,416 @@
       }
     };
 
-    // 각인 데이터 (원한 고정, 나머지 후보 자유 선택 · 유각 0~4단계 지원)
-    const ENGRAVINGS = [
-      { id: 'grudge', name: '원한', fixed: true, desc: '보스 적주피 +21% (필수)', dmg: 21 },
-      { id: 'adrenaline', name: '아드레날린', defaultChecked: true, desc: '공격력 +5.4%, 치적 +20% (6중첩)', atk: 5.4, crit: 20 },
-      { id: 'ambush', name: '기습의 대가', defaultChecked: true, desc: '적주피 +7.6%, 백어택 시 추가 +15%', dynamic: 'ambush' },
-      { id: 'hit', name: '타격의 대가', defaultChecked: true, desc: '비방향 공격 피해 +17%', dynamic: 'hit' },
-      { id: 'mass', name: '질량 증가', defaultChecked: true, desc: '적주피 +19%, 공속 -10%', dmg: 19, atkSpeed: -10 },
-      { id: 'keen', name: '예리한 둔기', defaultChecked: true, desc: '치피 +52%, 10% 확률로 피해 -20%', critDmg: 52, penalty: 0.02 },
-      { id: 'cursed', name: '저주받은 인형', defaultChecked: true, desc: '적주피 +17%', dmg: 17 },
-      { id: 'supercharge', name: '슈퍼 차지', defaultChecked: true, desc: '차지 스킬 피해 +21%, 차징 속도 +40%', dynamic: 'charge' },
-      { id: 'raid', name: '돌격대장', defaultChecked: false, desc: '이속 증가량의 48% 적주피', dynamic: 'raid' },
-      { id: 'stabilized', name: '안정된 상태', defaultChecked: false, desc: '체력 65% 이상 적주피 +17%', dmg: 17 },
-      { id: 'mana', name: '마나 효율 증가', defaultChecked: false, desc: '마나 소모 스킬 피해 +17%', dmg: 17 }
-    ];
-
-    // 각인별 유각 단계 상태 (기본값 4단계)
-    const ENGRAVING_LEVELS = {};
-    ENGRAVINGS.forEach(eng => { ENGRAVING_LEVELS[eng.id] = 4; });
-
-    // 각인 슬롯 업그레이드(0~7단계) 인게임 수치 테이블
-    const SLOT_UPGRADE_STD = [0, 0.75, 1.50, 2.25, 3.00, 3.75, 4.50, 5.25];
-    const SLOT_UPGRADE_AMBUSH = [0, 0.70, 1.35, 2.05, 2.70, 3.40, 4.05, 4.75];
-    const SLOT_UPGRADE_CRIT_RATIO = [0, 1.90, 3.75, 5.65, 7.50, 9.40, 11.25, 13.15];
-    const SLOT_UPGRADE_ADR = [0, 0.12, 0.24, 0.36, 0.48, 0.59, 0.71, 0.83];
-
-    function populateSlotEnhSelects() {
-      const defaults = [7, 7, 0, 0, 0];
-      for (let i = 0; i < 5; i++) {
-        const sel = document.getElementById(`slotEnh${i}`);
-        sel.innerHTML = [0, 1, 2, 3, 4, 5, 6, 7]
-          .map(lv => `<option value="${lv}" ${defaults[i] === lv ? 'selected' : ''}>슬롯${i + 1}: ${lv}강</option>`)
-          .join('');
-      }
+    // ====== 3. 유틸 함수 ======
+    function readNum(id, fallback = 0, min = -Infinity, max = Infinity) {
+      const el = document.getElementById(id);
+      const val = el ? parseFloat(el.value) : NaN;
+      if (Number.isNaN(val)) return fallback;
+      return Math.min(max, Math.max(min, val));
     }
 
-    function getUniquePermutations(arr) {
-      const counts = new Map();
-      arr.forEach(x => counts.set(x, (counts.get(x) || 0) + 1));
-      const unique = Array.from(counts.keys());
-      const res = [];
-      const path = [];
-      function bt() {
-        if (path.length === arr.length) {
-          res.push([...path]);
-          return;
-        }
-        for (const val of unique) {
-          const c = counts.get(val);
-          if (c > 0) {
-            counts.set(val, c - 1);
-            path.push(val);
-            bt();
-            path.pop();
-            counts.set(val, c);
-          }
-        }
-      }
-      bt();
+    function getOrderStats(engData) {
+      const res = { dmg: 0, crit: 0, critDmg: 0, critDmgMult: 0, atkSpeed: 0, moveSpeed: 0, notes: [] };
+      const apply = (list, selectId, gradeId, ptsId) => {
+        const coreId = document.getElementById(selectId).value;
+        const grade = document.getElementById(gradeId).value; // 'ancient' | 'relic'
+        const isRelic = grade === 'relic';
+        const pts = Math.max(17, Math.min(20, readNum(ptsId, 17, 17, 20)));
+        const extraP = pts - 17;
+        const c = list.find(x => x.id === coreId) || list[0];
+        if (!c) return;
+
+        const baseDmg = isRelic && c.relicDmg !== undefined ? c.relicDmg : (c.dmg || 0);
+        const baseCritDmg = isRelic && c.relicCritDmg !== undefined ? c.relicCritDmg : (c.critDmg || 0);
+        const baseAtkSpeed = isRelic && c.relicAtkSpeed !== undefined ? c.relicAtkSpeed : (c.atkSpeedBonus || 0);
+        const baseMoveSpeed = isRelic && c.relicMoveSpeed !== undefined ? c.relicMoveSpeed : (c.moveSpeedBonus || 0);
+
+        res.dmg += baseDmg + (c.dmgPerP || 0) * extraP;
+        res.crit += (c.crit || 0);
+        res.critDmg += baseCritDmg + (c.critDmgPerP || 0) * extraP;
+        res.critDmgMult += (c.critDmgMultPerP || 0) * extraP;
+        res.atkSpeed += baseAtkSpeed;
+        res.moveSpeed += baseMoveSpeed;
+        if (c.note) res.notes.push(`[${c.name} · ${isRelic ? '유물' : '고대'} ${pts}P] ${c.note}`);
+      };
+      apply(engData.cores.sun, 'sunCore', 'sunGrade', 'sunPts');
+      apply(engData.cores.moon, 'moonCore', 'moonGrade', 'moonPts');
+      apply(engData.cores.star, 'starCore', 'starGrade', 'starPts');
       return res;
     }
 
-    function getEngravingLabel(eng, lvl, slotLv = 0) {
-      return slotLv > 0 ? `${eng.name}(${lvl}+${slotLv})` : `${eng.name}(${lvl})`;
+    function combinations(arr, k) {
+      const out = [];
+      const dfs = (idx, chosen) => {
+        if (chosen.length === k) { out.push([...chosen]); return; }
+        for (let i = idx; i < arr.length; i++) {
+          chosen.push(arr[i]);
+          dfs(i + 1, chosen);
+          chosen.pop();
+        }
+      };
+      dfs(0, []);
+      return out;
     }
 
-    function getEngravingDesc(eng, lvl) {
-      if (eng.id === 'grudge') return `보스 적주피 +${(18 + 0.75 * lvl).toFixed(2)}% (필수)`;
-      if (eng.id === 'adrenaline') return `공격력 +5.4%, 치적 +${(14 + 1.5 * lvl).toFixed(1)}% (6중첩)`;
-      if (eng.id === 'ambush') return `적주피 +${(4.8 + 0.7 * lvl).toFixed(2)}%, 백어택 시 추가 +15.0%`;
-      if (eng.id === 'hit') return `비방향 공격 피해 +${(14 + 0.75 * lvl).toFixed(2)}%`;
-      if (eng.id === 'mass') return `적주피 +${(16 + 0.75 * lvl).toFixed(2)}%, 공속 -10%`;
-      if (eng.id === 'keen') return `치피 +${(44 + 2.0 * lvl).toFixed(1)}%, 10% 확률로 피해 -20%`;
-      if (eng.id === 'cursed') return `적주피 +${(14 + 0.75 * lvl).toFixed(2)}%`;
-      if (eng.id === 'supercharge') return `차지 스킬 피해 +${(18 + 0.75 * lvl).toFixed(2)}%, 차징 속도 +40%`;
-      if (eng.id === 'raid') return `이속 증가량의 ${(40 + 2.0 * lvl).toFixed(0)}% 적주피`;
-      if (eng.id === 'stabilized') return `체력 65% 이상 적주피 +${(14 + 0.75 * lvl).toFixed(2)}%`;
-      if (eng.id === 'mana') return `마나 스킬 피해 +${(13 + 0.75 * lvl).toFixed(2)}%`;
-      return eng.desc;
+    function evalCombo(engList, slotAssign, statNode, petTarget, ctx) {
+      const cStat = statNode.c * 100 + (petTarget === 'crit' ? PET_BONUS : 0);
+      const sStat = statNode.s * 100 + (petTarget === 'spec' ? PET_BONUS : 0);
+      const wStat = statNode.w * 100 + (petTarget === 'swift' ? PET_BONUS : 0);
+      const pNode = statNode.p + (petTarget === 'prof' ? 1.6 : 0);
+
+      let critRate = (cStat * 0.03578) + ctx.partyCrit + ctx.selfBuffCrit + (ctx.job.selfSynergyCrit || 0) + ctx.engData.baseCrit + ctx.orderStats.crit;
+      let critDmg = ctx.baseCritDmg + (ctx.job.selfSynergyCritDmg || 0) + ctx.engData.baseCritDmg + ctx.orderStats.critDmg;
+      let dmgPct = ctx.engData.baseDmg + ctx.orderStats.dmg + ctx.chaos.sunDmg + ctx.chaos.moonBossDmg;
+      let atkPct = ctx.chaos.starAtkPct + (ctx.engData.baseAtkPct || 0);
+      let critDmgMultPct = ctx.orderStats.critDmgMult + ctx.chaos.sunCritDmgMult;
+      let penaltyMult = 1;
+      let engMult = 1;
+
+      (ctx.engData.baseMults || []).forEach(v => { engMult *= 1 + v / 100; });
+      if (ctx.job.selfSynergyDmg || ctx.job.selfSynergyBackDmg) {
+        engMult *= 1 + ((ctx.job.selfSynergyDmg || 0) + (ctx.job.selfSynergyBackDmg || 0) * (ctx.backRate / 100)) / 100;
+      }
+      if (ctx.engData.useSpec) {
+        engMult *= 1 + ((sStat / 100) * ctx.engData.specCoeffPer100) / 100;
+      }
+      if (pNode > 0) {
+        engMult *= 1 + (pNode * PROF_DMG_PER_NODE) / 100;
+      }
+
+      const swiftSpeed = wStat * 0.01717;
+      let moveSpeed = Math.min(40, swiftSpeed + ctx.moveBuff);
+      let atkSpeed = swiftSpeed + ctx.atkBuff;
+
+      const labelParts = [];
+      engList.forEach((e, i) => {
+        const sLvl = slotAssign[i];
+        const sBonus = SLOT_BONUS[e.slotType][sLvl];
+        labelParts.push(`${e.name}(${e.relic}+${sLvl})`);
+
+        if (e.id === 'grudge' || e.id === 'cursed' || e.id === 'stab' || e.id === 'mana' || e.id === 'super') {
+          engMult *= 1 + (e.base + e.relic * e.relicStep + sBonus) / 100;
+        } else if (e.id === 'mass') {
+          engMult *= 1 + (e.base + e.relic * e.relicStep + sBonus) / 100;
+          atkSpeed -= 10;
+        } else if (e.id === 'hit') {
+          const val = (e.base + e.relic * e.relicStep + sBonus) * (ctx.nonDirShare / 100);
+          engMult *= 1 + val / 100;
+        } else if (e.id === 'ambush') {
+          const base = e.base + e.relic * e.relicStep + sBonus;
+          const back = 15.0 * (ctx.backRate / 100);
+          engMult *= 1 + (base + back) / 100;
+        } else if (e.id === 'raid') {
+          const ratio = (e.base + e.relic * e.relicStep + sBonus) / 100;
+          engMult *= 1 + (moveSpeed * ratio) / 100;
+        } else if (e.id === 'kbw') {
+          critDmg += e.base + e.relic * e.relicStep + sBonus;
+          penaltyMult *= 0.98;
+        } else if (e.id === 'adren') {
+          atkPct += (0.90 + sBonus) * 6;
+          critRate += e.base + e.relic * e.relicStep;
+        }
+      });
+
+      const isGuaranteed = Boolean(ctx.engData.guaranteedCrit);
+      const effectiveCritRate = Math.max(0, critRate);
+      const cappedCrit = isGuaranteed ? 1.0 : Math.min(100, effectiveCritRate) / 100;
+      const critToDmgBonus = (isGuaranteed && ctx.engData.critToDmgRatio > 0)
+        ? 1 + (effectiveCritRate * ctx.engData.critToDmgRatio) / 100
+        : 1;
+
+      const critFactor = ((1 - cappedCrit) + cappedCrit * (critDmg / 100) * (1 + critDmgMultPct / 100)) * critToDmgBonus;
+      const score = (1 + dmgPct / 100) * (1 + atkPct / 100) * engMult * critFactor * penaltyMult;
+
+      return {
+        score,
+        label: labelParts.join(' · '),
+        critRate: effectiveCritRate,
+        cappedCrit: cappedCrit * 100,
+        isGuaranteed,
+        critToDmgPct: (critToDmgBonus - 1) * 100,
+        critDmg,
+        nodes: `${statNode.c}/${statNode.s}/${statNode.w}/${statNode.p}`,
+        stats: `${cStat}/${sStat}/${wStat}/${Math.round(pNode * 100)}`,
+        petTarget
+      };
     }
 
-    function getEngravingValues(eng, lvl, slotLv = 0) {
-      const s = Math.min(7, Math.max(0, slotLv));
-      if (eng.id === 'grudge') return { dmg: 18 + 0.75 * lvl + SLOT_UPGRADE_STD[s] };
-      if (eng.id === 'adrenaline') return { atk: (0.9 + SLOT_UPGRADE_ADR[s]) * 6, crit: 14 + 1.5 * lvl };
-      if (eng.id === 'ambush') return { baseDmg: 4.8 + 0.7 * lvl + SLOT_UPGRADE_AMBUSH[s], backBonus: 15.0 };
-      if (eng.id === 'hit') return { hitBonus: 14 + 0.75 * lvl + SLOT_UPGRADE_STD[s] };
-      if (eng.id === 'mass') return { dmg: 16 + 0.75 * lvl + SLOT_UPGRADE_STD[s], atkSpeed: -10 };
-      if (eng.id === 'keen') return { critDmg: 44 + 2.0 * lvl + SLOT_UPGRADE_CRIT_RATIO[s], penalty: 0.02 };
-      if (eng.id === 'cursed') return { dmg: 14 + 0.75 * lvl + SLOT_UPGRADE_STD[s] };
-      if (eng.id === 'supercharge') return { chargeBonus: 18 + 0.75 * lvl + SLOT_UPGRADE_STD[s] };
-      if (eng.id === 'raid') return { raidRatio: (40 + 2.0 * lvl + SLOT_UPGRADE_CRIT_RATIO[s]) / 100 };
-      if (eng.id === 'stabilized') return { dmg: 14 + 0.75 * lvl + SLOT_UPGRADE_STD[s] };
-      if (eng.id === 'mana') return { dmg: 13 + 0.75 * lvl + SLOT_UPGRADE_STD[s] };
-      return eng;
-    }
-
-    function populateEngravingSelect() {
-      const jobKey = document.getElementById('jobSelect').value;
-      const engSelect = document.getElementById('engravingSelect');
-      engSelect.innerHTML = '';
-      Object.entries(JOB_DATA[jobKey].engravings).forEach(([k, v]) => {
+    // ====== 4. UI 초기화 및 계산 ======
+    function renderJobSelect() {
+      const sel = document.getElementById('jobSelect');
+      sel.innerHTML = '';
+      Object.entries(JOBS).forEach(([k, v]) => {
         const opt = document.createElement('option');
         opt.value = k;
         opt.textContent = v.name;
-        engSelect.appendChild(opt);
-      });
-      populateOrderCores();
-    }
-
-    function populateOrderCores() {
-      const jobKey = document.getElementById('jobSelect').value;
-      const engKey = document.getElementById('engravingSelect').value;
-      const data = JOB_DATA[jobKey].engravings[engKey];
-      document.getElementById('jobSummary').textContent = data.note;
-      document.getElementById('chargeShare').value = data.chargeDefault ?? (engKey === 'deathblow' ? 50 : 0);
-
-      const shareBox = document.getElementById('skillShares');
-      const skills = Object.entries(data.skills || {});
-      const field = (id, label, val, max) => `<label class="block text-[11px] text-slate-300">${label}<input id="${id}" type="number" min="0" max="${max}" step="0.001" value="${val}" class="mt-1 w-full rounded-lg bg-slate-950 border border-slate-700 px-2 py-1.5 text-xs text-white" /></label>`;
-      shareBox.classList[skills.length ? 'remove' : 'add']('hidden');
-      shareBox.innerHTML = skills.length
-        ? '<div class="col-span-full text-[11px] text-slate-400">스킬별 딜 비중 (%)</div>' +
-          skills.map(([k, [label, val]]) => field(`share_${k}`, label, val, 100)).join('') +
-          (data.specInput ? field('specCoeff', `특화 100당 ${data.skills[data.specSkill || 'burst'][0]} 피해 (%)`, data.specDefault, 100) : '')
-        : '';
-      document.getElementById('nonDirShare').value = data.nonDirDefault ?? 25;
-
-      ['sun', 'moon', 'star'].forEach(slot => {
-        const id = slot === 'sun' ? 'orderSunCore' : slot === 'moon' ? 'orderMoonCore' : 'orderStarCore';
-        const sel = document.getElementById(id);
-        sel.innerHTML = '';
-        data.cores[slot].forEach(c => {
-          const opt = document.createElement('option');
-          opt.value = c.id;
-          opt.textContent = c.name;
-          sel.appendChild(opt);
-        });
+        sel.appendChild(opt);
       });
     }
 
-    const MAX_ENGRAVINGS = 5;
-
-    function renderEngravingPool() {
+    function renderEngravingToggles() {
       ['fixed', 'compare'].forEach(panel => {
-        const wrap = document.getElementById(`${panel}Panel`);
-        wrap.innerHTML = '';
-        ENGRAVINGS.forEach(eng => {
-          if (panel === 'compare' && eng.fixed) return;
-          const checked = panel === 'fixed' ? eng.fixed : eng.defaultChecked;
-          const curLvl = ENGRAVING_LEVELS[eng.id] ?? 4;
-          const label = document.createElement('label');
-          label.className = 'flex items-start justify-between gap-2 p-2.5 rounded-xl border border-slate-800 bg-slate-950/70 cursor-pointer has-[:checked]:border-amber-500/50 has-[:disabled]:opacity-40 has-[:disabled]:cursor-not-allowed';
-          label.innerHTML = `
-            <div class="flex items-start gap-2.5 min-w-0">
-              <input type="checkbox" data-panel="${panel}" data-eng="${eng.id}" class="mt-0.5 w-4 h-4 rounded accent-amber-500"
-                ${checked ? 'checked' : ''} ${panel === 'fixed' && eng.fixed ? 'disabled' : ''} />
-              <div class="min-w-0">
-                <div class="text-xs font-bold text-white">${eng.name}</div>
-                <div data-eng-desc="${eng.id}" class="text-[11px] text-slate-400">${getEngravingDesc(eng, curLvl)}</div>
-              </div>
-            </div>
-            <select data-eng-level="${eng.id}" class="shrink-0 rounded-lg bg-slate-900 border border-slate-700 px-1.5 py-1 text-[11px] text-amber-200 focus:border-amber-500 focus:outline-none">
-              ${[0, 1, 2, 3, 4].map(lv => `<option value="${lv}" ${curLvl === lv ? 'selected' : ''}>${lv}단계</option>`).join('')}
-            </select>
+        const box = document.getElementById(`${panel}EngPanel`);
+        box.innerHTML = '';
+        ENGRAVINGS.forEach(e => {
+          if (panel === 'compare' && e.fixed) return;
+          const isChecked = panel === 'fixed' ? e.fixed : !e.fixed;
+          const lbl = document.createElement('label');
+          lbl.className = 'flex items-center gap-1.5 rounded-lg bg-slate-950/70 border border-slate-800 px-2.5 py-1.5 cursor-pointer select-none has-[:disabled]:opacity-40 has-[:disabled]:cursor-not-allowed';
+          lbl.innerHTML = `
+            <input type="checkbox" class="eng-chk-${panel} accent-amber-500" data-id="${e.id}"
+              ${isChecked ? 'checked' : ''} ${panel === 'fixed' && e.fixed ? 'disabled' : ''} />
+            <span class="${panel === 'fixed' && e.fixed ? 'text-amber-300 font-semibold' : 'text-slate-200'}">${e.name}</span>
           `;
-          wrap.appendChild(label);
+          box.appendChild(lbl);
         });
       });
+      syncEngravingPanels();
     }
 
-    // 패널 간 중복 방지 및 선택 제한 적용 후 선택 결과 반환
     function syncEngravingPanels() {
-      const boxes = panel => Array.from(document.querySelectorAll(`#${panel}Panel input[type="checkbox"]`));
-      const fixedIds = boxes('fixed').filter(el => el.checked).map(el => el.dataset.eng);
-      const full = fixedIds.length >= MAX_ENGRAVINGS;
+      const fixedEls = Array.from(document.querySelectorAll('.eng-chk-fixed'));
+      const compareEls = Array.from(document.querySelectorAll('.eng-chk-compare'));
+      const fixedIds = fixedEls.filter(el => el.checked).map(el => el.dataset.id);
+      const isFull = fixedIds.length >= 5;
 
-      boxes('fixed').forEach(el => {
-        el.disabled = el.dataset.eng === 'grudge' || (full && !el.checked);
+      fixedEls.forEach(el => {
+        el.disabled = el.dataset.id === 'grudge' || (isFull && !el.checked);
       });
-      boxes('compare').forEach(el => {
-        // 고정 5개면 비교 전체 잠금, 고정에 있는 각인은 비교에서 제외
-        el.disabled = full || fixedIds.includes(el.dataset.eng);
+      compareEls.forEach(el => {
+        el.disabled = isFull || fixedIds.includes(el.dataset.id);
       });
 
-      const compareIds = boxes('compare').filter(el => el.checked && !el.disabled).map(el => el.dataset.eng);
-      document.getElementById('fixedCount').textContent = `${fixedIds.length} / ${MAX_ENGRAVINGS}`;
-      document.getElementById('compareCount').textContent = full
-        ? '고정 5개 선택 완료 · 비교 선택 불가'
-        : `${compareIds.length}개 선택 · 남은 자리 ${MAX_ENGRAVINGS - fixedIds.length}개`;
+      const compareIds = compareEls.filter(el => el.checked && !el.disabled).map(el => el.dataset.id);
+      document.getElementById('fixedCount').textContent = `${fixedIds.length} / 5`;
+      document.getElementById('compareCount').textContent = isFull
+        ? '고정 5개 완료 · 비교 불가'
+        : `${compareIds.length}개 선택 (남은 자리 ${5 - fixedIds.length}개)`;
       return { fixedIds, compareIds };
     }
 
-    function skillShare(engData, key) {
-      // 차지 스킬 비중은 슈퍼 차지와 같은 입력값 사용
-      if (key === 'charge') return readNum('chargeShare', 0, 0, 100) / 100;
-      return readNum(`share_${key}`, engData.skills[key][1], 0, 100) / 100;
-    }
-
-    function calcOrderCoreStats(engData) {
-      const slots = [
-        { slot: 'sun', id: document.getElementById('orderSunCore').value, p: Number(document.getElementById('orderSunP').value) },
-        { slot: 'moon', id: document.getElementById('orderMoonCore').value, p: Number(document.getElementById('orderMoonP').value) },
-        { slot: 'star', id: document.getElementById('orderStarCore').value, p: Number(document.getElementById('orderStarP').value) }
-      ];
-      let dmg = 0, crit = 0, critDmg = 0, critDmgMult = 0, atkSpeed = 0, moveSpeed = 0;
-      const notes = [];
-      slots.forEach(({ slot, id, p }) => {
-        const core = engData.cores[slot].find(c => c.id === id) || engData.cores[slot][0];
-        const extraP = Math.max(0, p - 17);
-        dmg += (core.dmg || 0) + (core.dmgPerP || 0) * extraP;
-        // 특정 스킬 효과는 해당 스킬의 딜 비중만큼 반영
-        Object.entries(core.skill || {}).forEach(([k, v]) => {
-          dmg += ((v.dmg || 0) + (v.dmgPerP || 0) * extraP) * skillShare(engData, k);
-        });
-        crit += (core.crit || 0);
-        atkSpeed += (core.atkSpeedBonus || 0);
-        moveSpeed += (core.moveSpeedBonus || 0);
-        critDmg += (core.critDmg || 0) + (core.critDmgPerP || 0) * extraP;
-        critDmgMult += (core.critDmgMultPerP || 0) * extraP;
-        if (core.note) notes.push(`[${core.name}] ${core.note}`);
+    function updateJobOptions() {
+      const jobKey = document.getElementById('jobSelect').value;
+      const engSel = document.getElementById('engSelect');
+      const prev = engSel.value;
+      engSel.innerHTML = '';
+      Object.entries(JOBS[jobKey].engravings).forEach(([k, v]) => {
+        const opt = document.createElement('option');
+        opt.value = k; opt.textContent = v.name;
+        engSel.appendChild(opt);
       });
-      return { dmg, crit, critDmg, critDmgMult, atkSpeed, moveSpeed, notes };
+      if (JOBS[jobKey].engravings[prev]) engSel.value = prev;
+      updateCoreOptions();
     }
 
-    function calcChaosCoreStats() {
+    function updateCoreOptions() {
+      const jobKey = document.getElementById('jobSelect').value;
+      const engKey = document.getElementById('engSelect').value;
+      const eng = JOBS[jobKey].engravings[engKey];
+      document.getElementById('engNote').textContent = eng.note || '';
+
+      const fill = (id, list) => {
+        const el = document.getElementById(id);
+        el.innerHTML = '';
+        list.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.id; opt.textContent = c.name;
+          el.appendChild(opt);
+        });
+      };
+      fill('sunCore', eng.cores.sun);
+      fill('moonCore', eng.cores.moon);
+      fill('starCore', eng.cores.star);
+      updateCoreNote();
+    }
+
+    function updateCoreNote() {
+      const jobKey = document.getElementById('jobSelect').value;
+      const engKey = document.getElementById('engSelect').value;
+      const eng = JOBS[jobKey].engravings[engKey];
+      const os = getOrderStats(eng);
+      document.getElementById('coreNote').innerHTML = os.notes.length
+        ? os.notes.map(n => `<div>• ${n}</div>`).join('')
+        : '';
+    }
+
+    function getChaosStats() {
       const sunGrade = document.getElementById('chaosSunGrade').value;
       const moonGrade = document.getElementById('chaosMoonGrade').value;
       const starGrade = document.getElementById('chaosStarGrade').value;
 
-      const sunP = Number(document.getElementById('chaosSunP').value);
-      const moonP = Number(document.getElementById('chaosMoonP').value);
-      const starP = Number(document.getElementById('chaosStarP').value);
+      const sunP = Math.max(17, Math.min(20, readNum('chaosSunPts', 17, 17, 20)));
+      const moonP = Math.max(17, Math.min(20, readNum('chaosMoonPts', 17, 17, 20)));
+      const starP = Math.max(17, Math.min(20, readNum('chaosStarPts', 17, 17, 20)));
 
       const sunOpt = CHAOS_CORES.sun[sunGrade];
       const moonOpt = CHAOS_CORES.moon[moonGrade];
       const starOpt = CHAOS_CORES.star[starGrade];
 
-      const sunDmg = sunOpt.baseDmg + (sunP - 17) * sunOpt.perP;
-      const sunCritDmgMult = sunOpt.critDmgMult;
-      const moonBossDmg = moonOpt.bossDmg + (moonP - 17) * moonOpt.perP;
-      const starAtkPct = starOpt.atkPct + (starP - 17) * starOpt.perP;
-
       return {
-        sunGrade, moonGrade, starGrade,
-        sunP, moonP, starP,
-        sunDmg, sunCritDmgMult, moonBossDmg, starAtkPct
+        sunGrade, moonGrade, starGrade, sunP, moonP, starP,
+        sunDmg: sunOpt.baseDmg + (sunP - 17) * sunOpt.perP,
+        sunCritDmgMult: sunOpt.critDmgMult,
+        moonBossDmg: moonOpt.bossDmg + (moonP - 17) * moonOpt.perP,
+        starAtkPct: starOpt.atkPct + (starP - 17) * starOpt.perP
       };
     }
 
-    function getCombinations(arr, k) {
-      const res = [];
-      function bt(start, path) {
-        if (path.length === k) {
-          res.push([...path]);
-          return;
-        }
-        for (let i = start; i < arr.length; i++) {
-          path.push(arr[i]);
-          bt(i + 1, path);
-          path.pop();
-        }
-      }
-      bt(0, []);
-      return res;
+    function updateChaosNote() {
+      const ch = getChaosStats();
+      document.getElementById('chaosCoreNote').textContent =
+        `혼돈 합계 → 해(${ch.sunGrade === 'ancient' ? '고대' : '유물'} ${ch.sunP}P): 적주피 +${ch.sunDmg.toFixed(2)}% / 치명타 적주피 +${ch.sunCritDmgMult.toFixed(2)}% · 달(${ch.moonGrade === 'ancient' ? '고대' : '유물'} ${ch.moonP}P): 보스 적주피 +${ch.moonBossDmg.toFixed(2)}% · 별(${ch.starGrade === 'ancient' ? '고대' : '유물'} ${ch.starP}P): 공증 +${ch.starAtkPct.toFixed(2)}%`;
     }
 
-    const SPEED_PER_SWIFT = 0.01717; // 신속 1당 공속·이속 (%)
-    const SPEED_CAP = 140;
-    const BASE_SPEED_BUFF = 14; // 기본 외부 공이속 버프 (%)
+    function runCalc() {
+      const job = JOBS[document.getElementById('jobSelect').value];
+      const engData = job.engravings[document.getElementById('engSelect').value];
+      const orderStats = getOrderStats(engData);
+      const chaos = getChaosStats();
 
-    function calcSpeed(swiftStat, buff) {
-      return Math.min(SPEED_CAP, 100 + swiftStat * SPEED_PER_SWIFT + buff);
-    }
-
-    // 빈 칸만 기본값 사용 (0은 그대로 0)
-    function readNum(id, fallback, min = -Infinity, max = Infinity) {
-      const raw = document.getElementById(id).value.trim();
-      const n = raw === '' || !Number.isFinite(Number(raw)) ? fallback : Number(raw);
-      return Math.min(max, Math.max(min, n));
-    }
-
-    function evaluateCombo(combo, slotAssign, statSplit, petStatKey, ctx) {
-      const { critP, specP, swiftP, dexP } = statSplit;
-
-      const petBonus = { crit: 0, spec: 0, swift: 0, dex: 0 };
-      petBonus[petStatKey] = PET_BONUS_VALUE;
-
-      const totalCritStat = BASE_STATS.crit + critP * 100 + petBonus.crit;
-      const totalSpecStat = BASE_STATS.spec + specP * 100 + petBonus.spec;
-      const totalSwiftStat = BASE_STATS.swift + swiftP * 100 + petBonus.swift;
-      const totalDexStat = BASE_STATS.dex + dexP * 100 + petBonus.dex;
-
-      let critRate =
-        ctx.partyCrit +
-        ctx.selfBuffCrit +
-        ctx.engData.baseCrit +
-        ctx.orderStats.crit +
-        totalCritStat * CRIT_PER_STAT;
-
-      let critDmg = ctx.baseCritDmg + ctx.engData.baseCritDmg + ctx.orderStats.critDmg;
-      let dmgPct = ctx.engData.baseDmg + ctx.orderStats.dmg + ctx.chaos.sunDmg + ctx.chaos.moonBossDmg;
-      let atkPct = ctx.chaos.starAtkPct + (ctx.engData.selfAtk || 0);
-      let critDmgMultPct = ctx.orderStats.critDmgMult + ctx.chaos.sunCritDmgMult;
-      let penaltyMult = 1;
-      let engMult = 1; // 각인 피해 증가는 각각 곱연산
-      (ctx.engData.baseMults || []).forEach(v => { engMult *= 1 + v / 100; });
-      let atkSpeedMod = ctx.coreAtkSpeed;
-
-      const moveSpeed = calcSpeed(totalSwiftStat, ctx.moveBuff);
-
-      combo.forEach((eng, idx) => {
-        const lvl = ENGRAVING_LEVELS[eng.id] ?? 4;
-        const slotLv = slotAssign[idx] || 0;
-        const v = getEngravingValues(eng, lvl, slotLv);
-        if (v.dmg) engMult *= 1 + v.dmg / 100;
-        if (v.atk) atkPct += v.atk;
-        if (v.crit) critRate += v.crit;
-        if (v.critDmg) critDmg += v.critDmg;
-        if (v.penalty) penaltyMult *= (1 - v.penalty);
-        if (v.atkSpeed) atkSpeedMod += v.atkSpeed;
-        if (eng.dynamic === 'raid') engMult *= 1 + Math.max(0, (moveSpeed - 100) * v.raidRatio) / 100;
-        if (eng.dynamic === 'ambush') engMult *= 1 + (v.baseDmg + v.backBonus * ctx.backRate / 100) / 100;
-        if (eng.dynamic === 'hit') engMult *= 1 + (v.hitBonus / 100) * (ctx.nonDirShare / 100);
-        if (eng.dynamic === 'charge') engMult *= 1 + (v.chargeBonus / 100) * (ctx.chargeShare / 100);
-      });
-
-      const atkSpeed = calcSpeed(totalSwiftStat, ctx.atkBuff + atkSpeedMod);
-
-      const cappedCrit = Math.min(100, Math.max(0, critRate)) / 100;
-
-      const specMult = ctx.engData.useSpec
-        ? 1 + ((totalSpecStat / 100) * ctx.engData.specCoeffPer100) / 100
-        : 1;
-
-      const dexMult = 1 + ((totalDexStat / DEX_PER_NODE_STAT) * DEX_DMG_PER_100) / 100;
-
-      const critExpectMult =
-        (1 - cappedCrit) * 1 +
-        cappedCrit * (critDmg / 100) * (1 + critDmgMultPct / 100);
-
-      const totalMult =
-        (1 + dmgPct / 100) *
-        (1 + atkPct / 100) *
-        specMult *
-        dexMult *
-        critExpectMult *
-        engMult *
-        penaltyMult;
-
-      return {
-        totalMult,
-        critRate: Math.min(100, Math.max(0, critRate)),
-        critDmg,
-        atkSpeed,
-        moveSpeed,
-        petStatKey,
-        statSplit,
-        slotAssign,
-        rawStats: { totalCritStat, totalSpecStat, totalSwiftStat, totalDexStat }
-      };
-    }
-
-    function generateStatSplits(minC, minS, minW, minD, autoOpt) {
-      if (!autoOpt) {
-        return [{ critP: minC, specP: minS, swiftP: minW, dexP: minD }];
-      }
-      const splits = [];
-      const totalTarget = 32;
-      for (let c = minC; c <= 16; c++) {
-        for (let s = minS; s <= 16; s++) {
-          if (c + s > totalTarget) break;
-          for (let w = minW; w <= 16; w++) {
-            const d = totalTarget - c - s - w;
-            if (d < minD || d > 16) continue;
-            splits.push({ critP: c, specP: s, swiftP: w, dexP: d });
-          }
-        }
-      }
-      return splits;
-    }
-
-    function clearResults() {
-      ['bestTitle', 'bestScore', 'bestNodes', 'bestRawStats', 'bestPet', 'bestCritDetail', 'bestCritDmgDetail', 'bestSpeedDetail', 'bestChaos']
-        .forEach(id => { document.getElementById(id).textContent = '-'; });
-      document.getElementById('resultCount').textContent = '';
-      document.getElementById('resultBody').innerHTML = '';
-    }
-
-    let runRequested = false; // 계산하기 버튼을 눌렀을 때만 전체 조합을 계산
-    let hasResult = false;
-
-    function setStatus(text, stale) {
-      document.getElementById('calcStatus').textContent = text;
-      document.body.classList[stale ? 'add' : 'remove']('stale');
-    }
-
-    function runCalculation() {
-      const btn = document.getElementById('btnCalculate');
-      btn.disabled = true;
-      btn.textContent = '계산 중…';
-      setStatus('계산 중이에요. 잠시만 기다려 주세요', true);
-      // 화면에 '계산 중'이 먼저 그려진 뒤 계산 시작
-      setTimeout(() => {
-        runRequested = true;
-        try {
-          calculate();
-        } catch (err) {
-          setStatus('계산 중 오류가 났어요', true);
-          throw err;
-        } finally {
-          runRequested = false;
-          btn.disabled = false;
-          btn.textContent = '계산하기';
-        }
-      }, 50);
-    }
-
-    function calculate() {
-      const jobKey = document.getElementById('jobSelect').value;
-      const engKey = document.getElementById('engravingSelect').value;
-      const job = JOB_DATA[jobKey];
-      const engData = job.engravings[engKey];
-
-      syncEngravingPanels();
-      const orderStats = calcOrderCoreStats(engData);
-      const chaos = calcChaosCoreStats();
-
-      const orderSummaryEl = document.getElementById('orderCoreSummary');
-      orderSummaryEl.innerHTML =
-        `<div>질서 코어 합계 → 적주피 +${orderStats.dmg.toFixed(2)}% · 치적 +${orderStats.crit.toFixed(1)}% · 치피 +${orderStats.critDmg.toFixed(1)}% · 치명타 적주피 +${orderStats.critDmgMult.toFixed(2)}%</div>` +
-        (orderStats.notes.length
-          ? `<div class="mt-1.5 pt-1.5 border-t border-slate-800 text-[10px] text-slate-400 space-y-0.5">${orderStats.notes.map(n => `<div>• ${n}</div>`).join('')}</div>`
-          : '');
-
-      document.getElementById('chaosCoreSummary').textContent =
-        `혼돈 합계 → 해(${chaos.sunGrade === 'ancient' ? '고대' : '유물'} ${chaos.sunP}P): 적주피 +${chaos.sunDmg.toFixed(2)}% / 치명타 적주피 +${chaos.sunCritDmgMult.toFixed(2)}% · 달(${chaos.moonGrade === 'ancient' ? '고대' : '유물'} ${chaos.moonP}P): 보스 적주피 +${chaos.moonBossDmg.toFixed(2)}% · 별(${chaos.starGrade === 'ancient' ? '고대' : '유물'} ${chaos.starP}P): 공증 +${chaos.starAtkPct.toFixed(2)}%`;
-
-      const readP = id => Math.round(readNum(id, 0, 0, 16));
-      const minCritP = readP('statCritP');
-      const minSpecP = readP('statSpecP');
-      const minSwiftP = readP('statSwiftP');
-      const minDexP = readP('statDexP');
-      const autoOpt = document.getElementById('autoOptimizeStats').checked;
-
-      const statAlert = document.getElementById('statAlert');
-      const sumP = minCritP + minSpecP + minSwiftP + minDexP;
-      if (sumP > 32) {
-        statAlert.textContent = `특성 합계(${sumP}P)가 32P를 초과했습니다. 값을 줄여 주세요.`;
-        statAlert.classList.remove('hidden');
-        clearResults();
-        hasResult = false;
-        setStatus('특성 합계를 확인해 주세요', false);
-        return;
-      }
-      statAlert.classList.add('hidden');
-
-      const petTarget = document.getElementById('petBonusTarget').value;
-      const partyCrit = readNum('synCount', 0, 0, 2) * 9;
-      const selfBuffCrit = readNum('extraCritRate', 0) + job.selfSynergyCrit;
+      const partyCrit = readNum('partyCrit', 10, 0);
+      const selfBuffCrit = readNum('selfBuffCrit', 0, 0);
       const baseCritDmg = readNum('baseCritDmg', 200, 0);
-      const atkBuff = BASE_SPEED_BUFF + (job.synergySpeed || 0) + (engData.selfAtkSpeed || 0);
-      const moveBuff = BASE_SPEED_BUFF + (job.synergySpeed || 0) + (engData.selfMoveSpeed || 0) + readNum('extraMove', 0, 0) + orderStats.moveSpeed;
       const backRate = readNum('backRateInput', 75, 0, 100);
-      const nonDirShare = readNum('nonDirShare', 25, 0, 100);
-      const chargeShare = readNum('chargeShare', 0, 0, 100);
-      const coreAtkSpeed = orderStats.atkSpeed;
+      const nonDirShare = readNum('nonDirShare', 0, 0, 100);
+      const atkBuff = BASE_SPEED_BUFF + (job.selfSynergyAtkSpeed || 0) + (engData.baseAtkSpeed || 0) + orderStats.atkSpeed;
+      const moveBuff = BASE_SPEED_BUFF + readNum('extraMove', 0, 0) + orderStats.moveSpeed + (job.selfSynergyMoveSpeed || 0) + (engData.baseMoveSpeed || 0);
 
-      const previewSwift = BASE_STATS.swift + minSwiftP * 100 + (petTarget === 'swift' ? PET_BONUS_VALUE : 0);
-      document.getElementById('swiftSpeedPreview').textContent =
-        `입력 신속 ${previewSwift} 기준 → 공속 ${calcSpeed(previewSwift, atkBuff + coreAtkSpeed).toFixed(1)}% · 이속 ${calcSpeed(previewSwift, moveBuff).toFixed(1)}% (질증 착용 시 공속 -10%)`;
+      const ctx = { job, engData, orderStats, chaos, partyCrit, selfBuffCrit, baseCritDmg, atkBuff, moveBuff, backRate, nonDirShare };
 
-      document.getElementById('critPreview').textContent =
-        `시작 치적 +${(job.selfSynergyCrit + partyCrit + (selfBuffCrit - job.selfSynergyCrit)).toFixed(1)}% = 본인 시너지 ${job.selfSynergyCrit}% + 파티 시너지 ${partyCrit}% + 추가 치적 ${selfBuffCrit - job.selfSynergyCrit}%`;
+      const slots = [0, 1, 2, 3, 4].map(i => readNum(`slot${i}`, 0, 0, 7)).sort((a, b) => b - a);
+      const petMode = document.getElementById('petStat').value;
+      const petCandidates = petMode === 'auto'
+        ? (engData.useSpec ? ['crit', 'spec'] : ['crit'])
+        : [petMode];
 
-      if (engData.passives) {
-        engData.baseMults = [...(job.synergy || []), ...engData.passives].map(p =>
-          p.v * (p.skill ? skillShare(engData, p.skill) : 1) * (p.back ? backRate / 100 : 1));
-      }
-      // 특화는 해당 스킬 피해에만 적용되므로 그 비중만큼 반영
-      if (engData.specInput) engData.specCoeffPer100 = readNum('specCoeff', engData.specDefault, 0) * skillShare(engData, engData.specSkill || 'burst');
-
-      const ctx = {
-        engData, orderStats, chaos,
-        partyCrit, selfBuffCrit, baseCritDmg, atkBuff, moveBuff, backRate,
-        nonDirShare, chargeShare, coreAtkSpeed
-      };
+      const minC = readNum('minCrit', 0, 0, MAX_PER_STAT);
+      const minS = readNum('minSpec', 0, 0, MAX_PER_STAT);
+      const minW = readNum('minSwift', 0, 0, MAX_PER_STAT);
+      const minP = readNum('minProf', 0, 0, MAX_PER_STAT);
 
       const { fixedIds, compareIds } = syncEngravingPanels();
       const byId = id => ENGRAVINGS.find(e => e.id === id);
       const fixed = fixedIds.map(byId);
       const pool = compareIds.map(byId);
-      const slots = Math.min(MAX_ENGRAVINGS - fixed.length, pool.length);
-      const combos = getCombinations(pool, slots).map(c => [...fixed, ...c]);
+      const need = Math.max(0, 5 - fixed.length);
+      const combos = need === 0
+        ? [fixed]
+        : (pool.length >= need ? combinations(pool, need).map(c => [...fixed, ...c]) : []);
 
-      if (!runRequested) {
-        setStatus(hasResult ? '설정이 바뀌었어요. 다시 계산해 주세요' : '계산하기를 눌러 주세요', true);
-        return;
+      const statNodes = [];
+      for (let c = minC; c <= MAX_PER_STAT; c++) {
+        for (let s = minS; s <= MAX_PER_STAT; s++) {
+          if (c + s > TOTAL_PTS) break;
+          for (let w = minW; w <= MAX_PER_STAT; w++) {
+            const p = TOTAL_PTS - c - s - w;
+            if (p < minP || p > MAX_PER_STAT) continue;
+            statNodes.push({ c, s, w, p });
+          }
+        }
       }
-
-      const statSplits = generateStatSplits(minCritP, minSpecP, minSwiftP, minDexP, autoOpt);
-      const petKeys = petTarget === 'auto'
-        ? (engData.useSpec ? ['crit', 'spec', 'swift', 'dex'] : ['crit', 'swift', 'dex'])
-        : [petTarget];
-
-      const slotLevels = [0, 1, 2, 3, 4].map(i => Number(document.getElementById(`slotEnh${i}`).value));
-      const slotPerms = getUniquePermutations(slotLevels);
 
       const results = [];
       combos.forEach(combo => {
-        let best = null;
-        for (const slotAssign of slotPerms) {
-          for (const split of statSplits) {
-            for (const pKey of petKeys) {
-              const ev = evaluateCombo(combo, slotAssign, split, pKey, ctx);
-              if (!best || ev.totalMult > best.totalMult) {
-                best = ev;
-              }
-            }
-          }
-        }
-        if (best) {
-          results.push({ combo, ...best });
-        }
+        let bestForCombo = null;
+        const priority = { adren: 1, kbw: 2, raid: 3, grudge: 4, mass: 5, cursed: 6, ambush: 7, hit: 8, mana: 9, super: 10, stab: 11 };
+        const sortedCombo = [...combo].sort((a, b) => (priority[a.id] || 99) - (priority[b.id] || 99));
+
+        statNodes.forEach(node => {
+          petCandidates.forEach(petTarget => {
+            const res = evalCombo(sortedCombo, slots, node, petTarget, ctx);
+            if (!bestForCombo || res.score > bestForCombo.score) bestForCombo = res;
+          });
+        });
+        if (bestForCombo) results.push(bestForCombo);
       });
 
-      results.sort((a, b) => b.totalMult - a.totalMult);
+      results.sort((a, b) => b.score - a.score);
+      renderResults(results, combos.length * statNodes.length);
+    }
 
-      const petNameMap = { crit: '치명', spec: '특화', swift: '신속', dex: '기량' };
-
-      if (results.length > 0) {
-        const top = results[0];
-        document.getElementById('bestTitle').textContent = top.combo
-          .map((e, i) => getEngravingLabel(e, ENGRAVING_LEVELS[e.id] ?? 4, top.slotAssign[i]))
-          .join(' · ');
-        document.getElementById('bestScore').textContent = `${top.totalMult.toFixed(4)}배`;
-        document.getElementById('bestNodes').textContent =
-          `치${top.statSplit.critP} / 특${top.statSplit.specP} / 신${top.statSplit.swiftP} / 기${top.statSplit.dexP}`;
-        document.getElementById('bestRawStats').textContent =
-          `환산: 치 ${top.rawStats.totalCritStat} / 특 ${top.rawStats.totalSpecStat} / 신 ${top.rawStats.totalSwiftStat} / 기 ${top.rawStats.totalDexStat}`;
-        document.getElementById('bestPet').textContent = `펫: ${petNameMap[top.petStatKey]} +160`;
-        document.getElementById('bestCritDetail').textContent = `최종 기대 치적: ${top.critRate.toFixed(2)}%`;
-        document.getElementById('bestCritDmgDetail').textContent = `최종 치피: ${top.critDmg.toFixed(1)}%`;
-        document.getElementById('bestSpeedDetail').textContent = `공속 ${top.atkSpeed.toFixed(1)}% · 이속 ${top.moveSpeed.toFixed(1)}%`;
-        document.getElementById('bestChaos').textContent =
-          `해 ${chaos.sunGrade === 'ancient' ? '고대' : '유물'} ${chaos.sunP}P · 달 ${chaos.moonGrade === 'ancient' ? '고대' : '유물'} ${chaos.moonP}P · 별 ${chaos.starGrade === 'ancient' ? '고대' : '유물'} ${chaos.starP}P`;
+    function renderResults(results, totalChecked) {
+      document.getElementById('comboCount').textContent = `총 ${totalChecked.toLocaleString()} 케이스 탐색`;
+      const best = results[0];
+      const bestCard = document.getElementById('bestCard');
+      if (!best) {
+        bestCard.innerHTML = `<div class="text-center py-6 text-rose-400 text-sm">조건에 맞는 조합이 없습니다. 최소 특성이나 각인 선택을 확인해주세요.</div>`;
+        document.getElementById('resultBody').innerHTML = '';
+        return;
       }
 
-      document.getElementById('resultCount').textContent = `총 ${results.length}개 조합 비교`;
+      const petKor = { crit: '치명', spec: '특화', swift: '신속', prof: '기량' }[best.petTarget] || best.petTarget;
+      const critBadge = best.isGuaranteed
+        ? `확정 100% <span class="text-[10px] text-amber-300">(치적 ${best.critRate.toFixed(1)}% → 피해 +${best.critToDmgPct.toFixed(1)}%)</span>`
+        : `${best.critRate.toFixed(1)}% <span class="text-[10px] text-slate-400">(적용 ${best.cappedCrit.toFixed(1)}%)</span>`;
+
+      bestCard.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <span class="badge-slot px-2.5 py-1 rounded-full text-[11px] font-bold text-amber-300">1위 최적 조합</span>
+            <h3 class="mt-2 text-lg sm:text-xl font-bold text-white">${best.label}</h3>
+          </div>
+          <div class="text-left sm:text-right">
+            <div class="text-xs text-slate-400">딜 기대값 지수</div>
+            <div class="text-2xl font-extrabold text-amber-400">${best.score.toFixed(4)}</div>
+          </div>
+        </div>
+        <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+            <div class="text-slate-400">최적 노드 (치/특/신/기)</div>
+            <div class="mt-1 font-bold text-white text-sm">${best.nodes}</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+            <div class="text-slate-400">실제 특성 (펫 ${petKor} +160)</div>
+            <div class="mt-1 font-bold text-sky-300 text-sm">${best.stats}</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+            <div class="text-slate-400">치명타 적중률</div>
+            <div class="mt-1 font-bold text-emerald-300 text-sm">${critBadge}</div>
+          </div>
+          <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3">
+            <div class="text-slate-400">최종 치명타 피해량</div>
+            <div class="mt-1 font-bold text-rose-300 text-sm">${best.critDmg.toFixed(1)}%</div>
+          </div>
+        </div>
+      `;
+
       const tbody = document.getElementById('resultBody');
-      tbody.innerHTML = '';
-
-      const topMult = results[0] ? results[0].totalMult : 1;
-      results.slice(0, 20).forEach((r, idx) => {
-        const diffPct = ((r.totalMult / topMult) - 1) * 100;
-        const tr = document.createElement('tr');
-        tr.className = idx === 0 ? 'bg-amber-500/10' : 'hover:bg-slate-800/50 transition';
-        tr.innerHTML = `
-          <td class="py-3 px-3 text-center font-bold ${idx === 0 ? 'text-amber-300' : 'text-slate-400'}">${idx + 1}</td>
-          <td class="py-3 px-3 font-medium text-white">${r.combo.map((e, i) => getEngravingLabel(e, ENGRAVING_LEVELS[e.id] ?? 4, r.slotAssign[i])).join(' · ')}</td>
-          <td class="py-3 px-3">
-            <div class="font-semibold text-slate-200">치${r.statSplit.critP} / 특${r.statSplit.specP} / 신${r.statSplit.swiftP} / 기${r.statSplit.dexP} <span class="text-[10px] text-amber-300">(펫 ${petNameMap[r.petStatKey]})</span></div>
-            <div class="text-[11px] text-emerald-300/90">치 ${r.rawStats.totalCritStat} / 특 ${r.rawStats.totalSpecStat} / 신 ${r.rawStats.totalSwiftStat} / 기 ${r.rawStats.totalDexStat}</div>
-            <div class="text-[11px] text-teal-300">공속 ${r.atkSpeed.toFixed(1)}% · 이속 ${r.moveSpeed.toFixed(1)}%</div>
-          </td>
-          <td class="py-3 px-3 text-right text-slate-300">${r.critRate.toFixed(1)}%</td>
-          <td class="py-3 px-3 text-right text-rose-300">${r.critDmg.toFixed(1)}%</td>
-          <td class="py-3 px-3 text-right font-bold ${idx === 0 ? 'text-amber-300' : 'text-white'}">${r.totalMult.toFixed(4)}</td>
-          <td class="py-3 px-3 text-right text-xs ${idx === 0 ? 'text-amber-300 font-semibold' : 'text-rose-300'}">${idx === 0 ? '기준' : `${diffPct.toFixed(2)}%`}</td>
+      tbody.innerHTML = results.slice(0, 15).map((r, i) => {
+        const diff = i === 0 ? '기준' : `${((r.score / best.score - 1) * 100).toFixed(2)}%`;
+        const critCell = r.isGuaranteed
+          ? `100% <span class="text-[10px] text-amber-300">(+${r.critToDmgPct.toFixed(1)}%)</span>`
+          : `${r.critRate.toFixed(1)}%`;
+        return `
+          <tr class="${i === 0 ? 'bg-amber-500/5' : 'hover:bg-slate-800/40'} transition">
+            <td class="px-4 py-3 text-center font-bold ${i === 0 ? 'text-amber-400' : 'text-slate-400'}">${i + 1}</td>
+            <td class="px-4 py-3 font-medium text-slate-100">${r.label}</td>
+            <td class="px-4 py-3 text-center text-slate-300">${r.nodes} <span class="text-[10px] text-slate-500">(${r.stats})</span></td>
+            <td class="px-4 py-3 text-right text-emerald-300">${critCell}</td>
+            <td class="px-4 py-3 text-right font-semibold text-white">${r.score.toFixed(4)}</td>
+            <td class="px-4 py-3 text-right ${i === 0 ? 'text-amber-400' : 'text-rose-400'}">${diff}</td>
+          </tr>
         `;
-        tbody.appendChild(tr);
-      });
-      hasResult = results.length > 0;
-      setStatus('계산 완료', false);
+      }).join('');
     }
 
-    function bindEvents() {
-      document.getElementById('btnCalculate').addEventListener('click', runCalculation);
-      document.getElementById('jobSelect').addEventListener('change', () => {
-        populateEngravingSelect();
-        calculate();
-      });
-      document.getElementById('engravingSelect').addEventListener('change', () => {
-        populateOrderCores();
-        calculate();
-      });
-      [
-        'orderSunCore', 'orderMoonCore', 'orderStarCore',
-        'orderSunP', 'orderMoonP', 'orderStarP',
-        'chaosSunGrade', 'chaosMoonGrade', 'chaosStarGrade',
-        'chaosSunP', 'chaosMoonP', 'chaosStarP',
-        'slotEnh0', 'slotEnh1', 'slotEnh2', 'slotEnh3', 'slotEnh4',
-        'statCritP', 'statSpecP', 'statSwiftP', 'statDexP',
-        'autoOptimizeStats',
-        'synCount', 'extraCritRate', 'baseCritDmg', 'petBonusTarget',
-        'extraMove', 'backRateInput', 'nonDirShare', 'chargeShare'
-      ].forEach(id => {
-        document.getElementById(id).addEventListener('input', calculate);
-        document.getElementById(id).addEventListener('change', calculate);
-      });
-      document.getElementById('skillShares').addEventListener('input', calculate);
-      document.getElementById('engravingPool').addEventListener('change', (e) => {
-        const lvlSel = e.target.closest('select[data-eng-level]');
-        if (lvlSel) {
-          const engId = lvlSel.dataset.engLevel;
-          const val = Number(lvlSel.value);
-          ENGRAVING_LEVELS[engId] = val;
-          // 고정/비교 양쪽 패널에 있는 동일 각인의 단계 선택값 및 설명 동기화
-          document.querySelectorAll(`select[data-eng-level="${engId}"]`).forEach(el => {
-            el.value = String(val);
-          });
-          const engObj = ENGRAVINGS.find(item => item.id === engId);
-          if (engObj) {
-            document.querySelectorAll(`[data-eng-desc="${engId}"]`).forEach(el => {
-              el.textContent = getEngravingDesc(engObj, val);
-            });
-          }
-        }
-        calculate();
-      });
-      document.getElementById('btnResetDefaults').addEventListener('click', () => {
-        document.querySelectorAll('input[type="number"]').forEach(el => { el.value = el.defaultValue; });
-        document.getElementById('autoOptimizeStats').checked = true;
-        document.querySelectorAll('select').forEach(el => { el.selectedIndex = Math.max(0, Array.from(el.options).findIndex(o => o.defaultSelected)); });
-        ENGRAVINGS.forEach(eng => { ENGRAVING_LEVELS[eng.id] = 4; });
-        populateSlotEnhSelects();
-        renderEngravingPool();
-        populateEngravingSelect();
-        calculate();
-      });
-    }
+    document.getElementById('jobSelect').addEventListener('change', updateJobOptions);
+    document.getElementById('engSelect').addEventListener('change', updateCoreOptions);
+    ['sunCore', 'moonCore', 'starCore', 'sunGrade', 'moonGrade', 'starGrade', 'sunPts', 'moonPts', 'starPts'].forEach(id => {
+      document.getElementById(id).addEventListener('change', updateCoreNote);
+    });
+    ['chaosSunGrade', 'chaosMoonGrade', 'chaosStarGrade', 'chaosSunPts', 'chaosMoonPts', 'chaosStarPts'].forEach(id => {
+      document.getElementById(id).addEventListener('change', updateChaosNote);
+    });
+    document.getElementById('fixedEngPanel').addEventListener('change', syncEngravingPanels);
+    document.getElementById('compareEngPanel').addEventListener('change', syncEngravingPanels);
+    document.getElementById('calcBtn').addEventListener('click', runCalc);
 
-    window.onload = function () {
-      populateSlotEnhSelects();
-      renderEngravingPool();
-      populateEngravingSelect();
-      bindEvents();
-      calculate();
-    };
+    renderJobSelect();
+    renderEngravingToggles();
+    updateJobOptions();
+    updateChaosNote();
+    runCalc();
   </script>
 </body>
 </html>
